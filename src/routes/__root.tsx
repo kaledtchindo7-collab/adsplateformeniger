@@ -101,8 +101,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés." },
       { property: "og:description", content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés." },
       { name: "twitter:description", content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/6c8431ce-b2c6-4046-ab2f-5d984ab51a52" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/6c8431ce-b2c6-4046-ab2f-5d984ab51a52" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/bPgtAPbCc5UoYXrmD0CRqR2l9c42/social-images/social-1783594360393-1000174622.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/bPgtAPbCc5UoYXrmD0CRqR2l9c42/social-images/social-1783594360393-1000174622.webp" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
