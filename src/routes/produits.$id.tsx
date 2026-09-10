@@ -52,7 +52,7 @@ function ProductPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <Link to="/boutiques" className="text-sm text-muted-foreground hover:underline">← Boutiques</Link>
+        <Link to="/store" className="text-sm text-muted-foreground hover:underline">← Boutiques</Link>
         <div className="mt-4 grid gap-8 md:grid-cols-2">
           <div className="aspect-square rounded-2xl bg-muted/40 grid place-items-center overflow-hidden border border-border">
             {p.image_url ? (
