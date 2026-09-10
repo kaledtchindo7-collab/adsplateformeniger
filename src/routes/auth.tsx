@@ -31,10 +31,25 @@ const loginSchema = z.object({
   password: z.string().min(1).max(72),
 });
 
+function frenchAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "Email ou mot de passe incorrect.";
+  if (m.includes("email not confirmed")) return "Confirmez d'abord votre email (lien reçu par email).";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "Un compte existe déjà avec cet email. Connectez-vous.";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return "Trop de tentatives. Patientez quelques minutes.";
+  if (m.includes("password")) return "Mot de passe invalide (8 caractères minimum).";
+  if (m.includes("network") || m.includes("fetch"))
+    return "Connexion internet instable. Réessayez.";
+  return "Une erreur est survenue. Réessayez ou contactez le support.";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [busy, setBusy] = useState(false);
+  const [signedUpEmail, setSignedUpEmail] = useState<string | null>(null);
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,7 +64,7 @@ function AuthPage() {
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     setBusy(false);
     if (error) {
-      toast.error("Identifiants incorrects");
+      toast.error(frenchAuthError(error.message));
       return;
     }
     navigate({ to: "/dashboard" });
@@ -79,11 +94,11 @@ function AuthPage() {
     });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(frenchAuthError(error.message));
       return;
     }
-    toast.success("Compte créé. En attente de validation admin (24h max).");
-    navigate({ to: "/en-attente" });
+    toast.success("Compte créé. Confirmez votre email pour continuer.");
+    setSignedUpEmail(email);
   }
 
   async function handleForgot() {
@@ -92,8 +107,45 @@ function AuthPage() {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
-    if (error) toast.error(error.message);
+    if (error) toast.error(frenchAuthError(error.message));
     else toast.success("Email envoyé. Vérifiez votre boîte.");
+  }
+
+  if (signedUpEmail) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card/80 p-8 text-center shadow-elegant">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-3xl">
+            ✉️
+          </div>
+          <h1 className="mt-4 font-display text-xl font-extrabold">Compte créé !</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Un email de confirmation a été envoyé à <b>{signedUpEmail}</b>. Cliquez sur le lien pour
+            activer votre compte, puis connectez-vous. Un administrateur validera ensuite votre
+            accès sous 24 h.
+          </p>
+          <div className="mt-6 grid gap-2">
+            <a
+              href="https://wa.me/22787379715"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Prévenir le support WhatsApp
+            </a>
+            <button
+              onClick={() => {
+                setSignedUpEmail(null);
+                setMode("login");
+              }}
+              className="rounded-lg border border-input px-5 py-2.5 text-sm font-semibold"
+            >
+              J'ai confirmé — me connecter
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
