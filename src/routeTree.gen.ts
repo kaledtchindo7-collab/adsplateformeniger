@@ -39,6 +39,7 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedCoursIdRouteImport } from './routes/_authenticated/cours.$id'
 import { Route as AuthenticatedAdminWithdrawalsRouteImport } from './routes/_authenticated/admin/withdrawals'
+import { Route as AuthenticatedAdminValidationsRouteImport } from './routes/_authenticated/admin/validations'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedAdminTreasuryRouteImport } from './routes/_authenticated/admin/treasury'
 import { Route as AuthenticatedAdminTokensRouteImport } from './routes/_authenticated/admin/tokens'
@@ -199,6 +200,12 @@ const AuthenticatedAdminWithdrawalsRoute =
     path: '/withdrawals',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminValidationsRoute =
+  AuthenticatedAdminValidationsRouteImport.update({
+    id: '/validations',
+    path: '/validations',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -280,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/admin/tokens': typeof AuthenticatedAdminTokensRoute
   '/admin/treasury': typeof AuthenticatedAdminTreasuryRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/admin/validations': typeof AuthenticatedAdminValidationsRoute
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -318,6 +326,7 @@ export interface FileRoutesByTo {
   '/admin/tokens': typeof AuthenticatedAdminTokensRoute
   '/admin/treasury': typeof AuthenticatedAdminTreasuryRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/admin/validations': typeof AuthenticatedAdminValidationsRoute
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -359,6 +368,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/tokens': typeof AuthenticatedAdminTokensRoute
   '/_authenticated/admin/treasury': typeof AuthenticatedAdminTreasuryRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/admin/validations': typeof AuthenticatedAdminValidationsRoute
   '/_authenticated/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/_authenticated/cours/$id': typeof AuthenticatedCoursIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/admin/tokens'
     | '/admin/treasury'
     | '/admin/users'
+    | '/admin/validations'
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/admin/'
@@ -438,6 +449,7 @@ export interface FileRouteTypes {
     | '/admin/tokens'
     | '/admin/treasury'
     | '/admin/users'
+    | '/admin/validations'
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/admin'
@@ -478,6 +490,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/tokens'
     | '/_authenticated/admin/treasury'
     | '/_authenticated/admin/users'
+    | '/_authenticated/admin/validations'
     | '/_authenticated/admin/withdrawals'
     | '/_authenticated/cours/$id'
     | '/_authenticated/admin/'
@@ -705,6 +718,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminWithdrawalsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/validations': {
+      id: '/_authenticated/admin/validations'
+      path: '/validations'
+      fullPath: '/admin/validations'
+      preLoaderRoute: typeof AuthenticatedAdminValidationsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/users': {
       id: '/_authenticated/admin/users'
       path: '/users'
@@ -773,6 +793,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminTokensRoute: typeof AuthenticatedAdminTokensRoute
   AuthenticatedAdminTreasuryRoute: typeof AuthenticatedAdminTreasuryRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
+  AuthenticatedAdminValidationsRoute: typeof AuthenticatedAdminValidationsRoute
   AuthenticatedAdminWithdrawalsRoute: typeof AuthenticatedAdminWithdrawalsRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
@@ -787,6 +808,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminTokensRoute: AuthenticatedAdminTokensRoute,
     AuthenticatedAdminTreasuryRoute: AuthenticatedAdminTreasuryRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
+    AuthenticatedAdminValidationsRoute: AuthenticatedAdminValidationsRoute,
     AuthenticatedAdminWithdrawalsRoute: AuthenticatedAdminWithdrawalsRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }
