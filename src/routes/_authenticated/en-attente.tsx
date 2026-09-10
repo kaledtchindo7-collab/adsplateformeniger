@@ -105,9 +105,18 @@ function WaitingPage() {
           </div>
         </div>
 
+        <a
+          href={`https://wa.me/22787379715?text=${encodeURIComponent("Bonjour, je viens de m'inscrire sur ADS et j'attends la validation de mon compte.")}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-6 inline-flex w-full items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Accélérer via WhatsApp
+        </a>
+
         <button
           onClick={() => supabase.auth.signOut().then(() => navigate({ to: "/auth" }))}
-          className="mt-6 text-xs text-muted-foreground hover:underline">
+          className="mt-4 text-xs text-muted-foreground hover:underline">
           Se déconnecter
         </button>
       </div>
