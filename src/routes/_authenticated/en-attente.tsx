@@ -28,7 +28,14 @@ function WaitingPage() {
         .select("status, requested_at, deadline_at, reason")
         .eq("user_id", user!.id)
         .maybeSingle();
-      if (data) setValidation(data as Validation);
+      setValidation(
+        (data as Validation | null) ?? {
+          status: "pending",
+          requested_at: new Date().toISOString(),
+          deadline_at: new Date(Date.now() + 86_400_000).toISOString(),
+          reason: null,
+        },
+      );
     }
     load();
     const t = setInterval(() => setNow(Date.now()), 1000);

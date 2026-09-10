@@ -105,7 +105,23 @@ function Dashboard() {
   }
 
   if (loading || !user || !data) {
-    return <div className="min-h-screen grid place-items-center text-muted-foreground">Chargement...</div>;
+    return (
+      <div className="min-h-screen bg-slate-950 px-4 pt-6 space-y-4">
+        <div className="h-16 animate-pulse rounded-2xl bg-slate-800" />
+        <div className="h-40 animate-pulse rounded-3xl bg-slate-800" />
+        <div className="grid grid-cols-3 gap-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-800" />
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-800" />
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-800" />
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-800" />
+          ))}
+        </div>
+        <p className="pt-2 text-center text-xs text-slate-500">Chargement de votre tableau de bord…</p>
+      </div>
+    );
   }
 
   const prenom = firstName(data.full_name, user.email);
