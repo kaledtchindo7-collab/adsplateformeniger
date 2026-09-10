@@ -1,0 +1,12 @@
+REVOKE EXECUTE ON FUNCTION public.decide_account_validation(uuid, boolean, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.admin_adjust_balance(uuid, numeric, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.approve_payment(uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.approve_payment_with_token(uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.approve_withdrawal(uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.reject_payment(uuid, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.reject_withdrawal(uuid, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.request_withdrawal(numeric, text, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.transfer_funds(text, numeric) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.record_sale(uuid, uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.notify_user(uuid, text, text, text, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.notify_user(uuid, text, text, text, text) FROM authenticated;

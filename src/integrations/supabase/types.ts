@@ -1031,6 +1031,10 @@ export type Database = {
         Returns: Json
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
+      decide_account_validation: {
+        Args: { _approve: boolean; _reason?: string; _user_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
