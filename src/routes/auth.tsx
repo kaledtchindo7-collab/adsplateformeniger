@@ -39,6 +39,8 @@ function frenchAuthError(message: string): string {
     return "Un compte existe déjà avec cet email. Connectez-vous.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "Trop de tentatives. Patientez quelques minutes.";
+  if (m.includes("weak") || m.includes("easy to guess"))
+    return "Mot de passe trop facile à deviner. Choisissez-en un plus original.";
   if (m.includes("password")) return "Mot de passe invalide (8 caractères minimum).";
   if (m.includes("network") || m.includes("fetch"))
     return "Connexion internet instable. Réessayez.";
@@ -84,7 +86,7 @@ function AuthPage() {
     const refCode = typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("ref") ?? undefined
       : undefined;
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -95,6 +97,11 @@ function AuthPage() {
     setBusy(false);
     if (error) {
       toast.error(frenchAuthError(error.message));
+      return;
+    }
+    if (data.session) {
+      toast.success("Compte créé ! Bienvenue sur ADS.");
+      navigate({ to: "/dashboard" });
       return;
     }
     toast.success("Compte créé. Confirmez votre email pour continuer.");
