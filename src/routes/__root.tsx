@@ -20,7 +20,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  return <AppErrorState error={error} reset={reset} />;
+  return <AppErrorState error={error as Error} reset={reset} />;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
