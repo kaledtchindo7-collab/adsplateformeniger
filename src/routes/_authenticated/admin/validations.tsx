@@ -59,7 +59,7 @@ function ValidationsPage() {
     const { data, error } = await supabase.rpc("decide_account_validation", {
       _user_id: row.id,
       _approve: true,
-      _reason: null,
+      _reason: undefined,
     });
     setBusy(null);
     if (error) return toast.error("Échec de la validation : " + error.message);

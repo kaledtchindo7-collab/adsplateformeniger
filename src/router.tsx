@@ -12,7 +12,7 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     // Filet de sécurité global : jamais de page blanche.
-    defaultErrorComponent: ({ error, reset }) => <AppErrorState error={error} reset={reset} />,
+    defaultErrorComponent: ({ error, reset }) => <AppErrorState error={error as Error} reset={reset} />,
     defaultNotFoundComponent: () => <AppNotFound />,
     defaultPendingComponent: () => <AppPending />,
   });

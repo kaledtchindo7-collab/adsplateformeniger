@@ -19,7 +19,7 @@ function NotFoundComponent() {
   return <AppNotFound />;
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   return <AppErrorState error={error} reset={reset} />;
 }
 
