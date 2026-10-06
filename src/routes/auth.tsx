@@ -158,6 +158,11 @@ function AuthPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-background via-background to-accent/20">
       <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card/80 backdrop-blur p-8 shadow-elegant">
+        <img
+          src={adsLogo.url}
+          alt="Logo ADS"
+          className="mx-auto mb-4 h-16 w-16 rounded-2xl object-cover shadow-elegant"
+        />
         <h1 className="font-display text-2xl font-extrabold text-foreground text-center">
           {mode === "login" ? "Connexion" : "Créer un compte ADS"}
         </h1>
