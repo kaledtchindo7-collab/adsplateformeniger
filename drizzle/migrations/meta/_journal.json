@@ -15,6 +15,13 @@
       "when": 1791159851729,
       "tag": "0001_grant_founder_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791246880188,
+      "tag": "0002_product_images_policies",
+      "breakpoints": true
     }
   ]
 }
