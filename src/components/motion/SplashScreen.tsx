@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export function SplashScreen() {
   const [show, setShow] = useState(true);
@@ -38,9 +39,11 @@ export function SplashScreen() {
                 transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
                 className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-primary/40 via-fuchsia-500/40 to-cyan-400/40 blur-2xl"
               />
-              <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-fuchsia-600 text-4xl font-black text-white shadow-2xl">
-                ADS
-              </div>
+              <img
+                src={adsLogo.url}
+                alt="Logo ADS"
+                className="relative h-24 w-24 rounded-3xl object-cover shadow-2xl"
+              />
             </div>
             <motion.p
               initial={{ opacity: 0, y: 8 }}

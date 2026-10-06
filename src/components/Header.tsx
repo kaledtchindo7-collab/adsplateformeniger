@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationsBell } from "@/components/NotificationsBell";
+import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 const navItems = [
   { to: "/", label: "Accueil" },
@@ -23,9 +24,11 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-hero shadow-elegant">
-            <span className="font-display text-sm font-extrabold text-gold">ADS</span>
-          </div>
+          <img
+            src={adsLogo.url}
+            alt="Logo ADS"
+            className="h-9 w-9 rounded-xl object-cover shadow-elegant"
+          />
           <div className="leading-tight">
             <div className="font-display text-base font-extrabold tracking-tight text-foreground">
               ADS
