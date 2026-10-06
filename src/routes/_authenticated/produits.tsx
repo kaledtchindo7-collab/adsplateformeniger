@@ -33,6 +33,29 @@ function MyProductsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const [uploading, setUploading] = useState(false);
+
+  async function uploadImage(file: File) {
+    if (!user) return;
+    if (!file.type.startsWith("image/")) return toast.error("Choisissez une image");
+    if (file.size > 10 * 1024 * 1024) return toast.error("Image trop lourde (max 10 Mo)");
+    setUploading(true);
+    try {
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+      if (error) throw error;
+      const { data, error: e2 } = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+      if (e2 || !data) throw e2 ?? new Error("URL indisponible");
+      setForm((f) => ({ ...f, image_url: data.signedUrl }));
+      toast.success("Photo ajoutée");
+    } catch (err) {
+      toast.error("Échec de l'envoi de la photo : " + (err instanceof Error ? err.message : "erreur"));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
@@ -76,8 +99,16 @@ function MyProductsPage() {
             <option value="">-- Boutique --</option>
             {boutiques.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
-          <input placeholder="URL image" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm sm:col-span-2" />
+          <div className="sm:col-span-2">
+            <label className="text-xs text-muted-foreground">Photo du produit</label>
+            <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-input bg-background p-3">
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted/40 grid place-items-center">
+                {form.image_url ? <img src={form.image_url} alt="" className="h-full w-full object-cover" /> : <span className="text-2xl">📷</span>}
+              </div>
+              <span className="text-sm">{uploading ? "Envoi en cours..." : form.image_url ? "Changer la photo" : "Choisir depuis la galerie ou l'appareil photo"}</span>
+              <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage(f); e.target.value = ""; }} />
+            </label>
+          </div>
           <div className="sm:col-span-2">
             <label className="text-xs text-muted-foreground">Commission vente déléguée (%)</label>
             <input type="number" min="0" max="30" value={form.delegated_commission_pct} onChange={(e) => setForm({ ...form, delegated_commission_pct: e.target.value })}
