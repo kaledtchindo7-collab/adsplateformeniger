@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export function SplashScreen() {
   const [show, setShow] = useState(true);
