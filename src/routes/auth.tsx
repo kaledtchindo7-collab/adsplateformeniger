@@ -3,6 +3,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
