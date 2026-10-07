@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { celebrate } from "@/components/motion";
 
 export const Route = createFileRoute("/_authenticated/store")({
-  validateSearch: (s: Record<string, unknown>) => ({ b: typeof s.b === "string" ? s.b : undefined }),
+  validateSearch: (s: Record<string, unknown>): { b?: string } => (typeof s.b === "string" ? { b: s.b } : {}),
   component: StorePage,
 });
 
@@ -96,7 +96,7 @@ function StorePage() {
           <button onClick={shareShop} aria-label="Copier le lien" className="ml-auto rounded-lg bg-white/10 p-2"><Link2 className="h-4 w-4" /></button>
         </div>
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-          <Link to="/store" search={{ b: undefined }} className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${!b ? "bg-orange-500" : "bg-white/10"}`}>Toutes</Link>
+          <Link to="/store" search={{}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${!b ? "bg-orange-500" : "bg-white/10"}`}>Toutes</Link>
           {shops.map((s) => (
             <Link key={s.id} to="/store" search={{ b: s.slug }} className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${b === s.slug ? "bg-orange-500" : "bg-white/10"}`}>
               {s.icon ? `${s.icon} ` : ""}{s.name}
