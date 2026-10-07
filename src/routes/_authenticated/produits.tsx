@@ -3,15 +3,37 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/produits")({
   component: MyProductsPage,
 });
 
+const MAX_PHOTOS = 8;
+
 interface Boutique { id: string; name: string; }
 interface Product {
   id: string; title: string; price: number; status: string;
   boutique_id: string; sales_count: number; image_url: string | null;
+  images: string[] | null;
+}
+
+// Compresse une photo côté téléphone avant l'envoi (max 1600px, JPEG ~80%)
+async function compressImage(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 1600;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * scale);
+  const h = Math.round(bitmap.height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("compression"))), "image/jpeg", 0.8),
+  );
 }
 
 function MyProductsPage() {
@@ -19,13 +41,15 @@ function MyProductsPage() {
   const [boutiques, setBoutiques] = useState<Boutique[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", price: "", boutique_id: "", image_url: "", delegated_commission_pct: "10" });
+  const [form, setForm] = useState({ title: "", description: "", price: "", boutique_id: "", delegated_commission_pct: "10" });
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
     const [{ data: b }, { data: p }] = await Promise.all([
       supabase.from("boutiques").select("id,name").eq("active", true).order("sort_order"),
-      supabase.from("products").select("id,title,price,status,boutique_id,sales_count,image_url").eq("seller_id", user.id).order("created_at", { ascending: false }),
+      supabase.from("products").select("id,title,price,status,boutique_id,sales_count,image_url,images").eq("seller_id", user.id).order("created_at", { ascending: false }),
     ]);
     setBoutiques((b ?? []) as Boutique[]);
     setProducts((p ?? []) as Product[]);
@@ -33,27 +57,51 @@ function MyProductsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const [uploading, setUploading] = useState(false);
-
-  async function uploadImage(file: File) {
+  async function uploadImages(files: FileList | File[]) {
     if (!user) return;
-    if (!file.type.startsWith("image/")) return toast.error("Choisissez une image");
-    if (file.size > 10 * 1024 * 1024) return toast.error("Image trop lourde (max 10 Mo)");
+    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (list.length === 0) return toast.error("Choisissez des images");
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) return toast.error(`Maximum ${MAX_PHOTOS} photos par produit`);
+    const toSend = list.slice(0, room);
+    if (list.length > room) toast.info(`${room} photo(s) ajoutée(s), maximum ${MAX_PHOTOS}`);
     setUploading(true);
     try {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
-      if (error) throw error;
-      const { data, error: e2 } = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (e2 || !data) throw e2 ?? new Error("URL indisponible");
-      setForm((f) => ({ ...f, image_url: data.signedUrl }));
-      toast.success("Photo ajoutée");
+      const urls: string[] = [];
+      for (const file of toSend) {
+        if (file.size > 10 * 1024 * 1024) {
+          toast.error(`« ${file.name} » trop lourde (max 10 Mo), ignorée`);
+          continue;
+        }
+        const blob = await compressImage(file);
+        const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const { error } = await supabase.storage.from("product-images").upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw error;
+        const { data, error: e2 } = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+        if (e2 || !data) throw e2 ?? new Error("URL indisponible");
+        urls.push(data.signedUrl);
+      }
+      setPhotos((prev) => [...prev, ...urls]);
+      if (urls.length > 0) toast.success(urls.length > 1 ? `${urls.length} photos ajoutées` : "Photo ajoutée");
     } catch (err) {
-      toast.error("Échec de l'envoi de la photo : " + (err instanceof Error ? err.message : "erreur"));
+      toast.error("Échec de l'envoi : " + (err instanceof Error ? err.message : "erreur"));
     } finally {
       setUploading(false);
     }
+  }
+
+  function movePhoto(index: number, dir: -1 | 1) {
+    setPhotos((prev) => {
+      const next = [...prev];
+      const j = index + dir;
+      if (j < 0 || j >= next.length) return prev;
+      [next[index], next[j]] = [next[j], next[index]];
+      return next;
+    });
+  }
+
+  function removePhoto(index: number) {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function submit(e: React.FormEvent) {
@@ -66,13 +114,15 @@ function MyProductsPage() {
       title: form.title,
       description: form.description,
       price: Number(form.price),
-      image_url: form.image_url || null,
+      image_url: photos[0] ?? null,
+      images: photos,
       delegated_commission_pct: Number(form.delegated_commission_pct) || 10,
       status: "pending",
     });
     if (error) return toast.error(error.message);
     toast.success("Produit soumis pour validation");
-    setForm({ title: "", description: "", price: "", boutique_id: "", image_url: "", delegated_commission_pct: "10" });
+    setForm({ title: "", description: "", price: "", boutique_id: "", delegated_commission_pct: "10" });
+    setPhotos([]);
     setShowForm(false);
     load();
   }
@@ -99,22 +149,63 @@ function MyProductsPage() {
             <option value="">-- Boutique --</option>
             {boutiques.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
+
           <div className="sm:col-span-2">
-            <label className="text-xs text-muted-foreground">Photo du produit</label>
-            <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-input bg-background p-3">
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted/40 grid place-items-center">
-                {form.image_url ? <img src={form.image_url} alt="" className="h-full w-full object-cover" /> : <span className="text-2xl">📷</span>}
-              </div>
-              <span className="text-sm">{uploading ? "Envoi en cours..." : form.image_url ? "Changer la photo" : "Choisir depuis la galerie ou l'appareil photo"}</span>
-              <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage(f); e.target.value = ""; }} />
+            <label className="text-xs text-muted-foreground">
+              Photos du produit ({photos.length}/{MAX_PHOTOS}) — la première est la couverture
             </label>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              {photos.map((url, i) => (
+                <div key={url} className="relative aspect-square overflow-hidden rounded-lg border border-border bg-muted/40">
+                  <img src={url} alt="" className="h-full w-full object-cover" />
+                  {i === 0 && (
+                    <span className="absolute left-1 top-1 rounded bg-gold px-1.5 py-0.5 text-[9px] font-bold text-primary">
+                      Couverture
+                    </span>
+                  )}
+                  <div className="absolute bottom-1 left-1 right-1 flex justify-between">
+                    <button type="button" onClick={() => movePhoto(i, -1)} disabled={i === 0}
+                      className="grid h-6 w-6 place-items-center rounded bg-black/60 text-white disabled:opacity-30">
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" onClick={() => movePhoto(i, 1)} disabled={i === photos.length - 1}
+                      className="grid h-6 w-6 place-items-center rounded bg-black/60 text-white disabled:opacity-30">
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <button type="button" onClick={() => removePhoto(i)}
+                    className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-background text-muted-foreground">
+                  <span className="text-2xl">{uploading ? "⏳" : "📷"}</span>
+                  <span className="px-1 text-center text-[10px] leading-tight">
+                    {uploading ? "Envoi en cours..." : "Galerie ou appareil photo"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    disabled={uploading}
+                    onChange={(e) => { if (e.target.files?.length) uploadImages(e.target.files); e.target.value = ""; }}
+                  />
+                </label>
+              )}
+            </div>
           </div>
+
           <div className="sm:col-span-2">
             <label className="text-xs text-muted-foreground">Commission vente déléguée (%)</label>
             <input type="number" min="0" max="30" value={form.delegated_commission_pct} onChange={(e) => setForm({ ...form, delegated_commission_pct: e.target.value })}
               className="mt-1 w-32 rounded-md border border-input bg-background px-3 py-2 text-sm" />
           </div>
-          <button className="rounded-lg bg-hero px-5 py-2.5 text-sm font-bold text-primary-foreground sm:col-span-2">Soumettre</button>
+          <button disabled={uploading} className="rounded-lg bg-hero px-5 py-2.5 text-sm font-bold text-primary-foreground sm:col-span-2 disabled:opacity-60">
+            Soumettre
+          </button>
         </form>
       )}
 
@@ -131,7 +222,10 @@ function MyProductsPage() {
               </div>
               <div className="flex-1">
                 <div className="font-medium">{p.title}</div>
-                <div className="text-xs text-muted-foreground">{Number(p.price).toLocaleString("fr-FR")} FCFA · {p.sales_count} ventes</div>
+                <div className="text-xs text-muted-foreground">
+                  {Number(p.price).toLocaleString("fr-FR")} FCFA · {p.sales_count} ventes
+                  {p.images && p.images.length > 1 ? ` · ${p.images.length} photos` : ""}
+                </div>
               </div>
               <StatusBadge status={p.status} />
             </div>
