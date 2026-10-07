@@ -609,6 +609,7 @@ export type Database = {
           file_url: string | null
           id: string
           image_url: string | null
+          images: string[] | null
           price: number
           rejection_reason: string | null
           sales_count: number
@@ -629,6 +630,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           image_url?: string | null
+          images?: string[] | null
           price: number
           rejection_reason?: string | null
           sales_count?: number
@@ -649,6 +651,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           image_url?: string | null
+          images?: string[] | null
           price?: number
           rejection_reason?: string | null
           sales_count?: number
