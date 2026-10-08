@@ -12,18 +12,23 @@ function ResetPasswordPage() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    // Supabase puts the recovery token in the URL hash and signs the user in
-    // briefly so updateUser() can change the password.
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
-      else {
-        // hash may not be processed yet
-        setTimeout(() => {
-          supabase.auth.getSession().then(({ data: d2 }) => setReady(!!d2.session));
-        }, 500);
-      }
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN")) setReady(true);
     });
+    (async () => {
+      const url = new URL(window.location.href);
+      const code = url.searchParams.get("code");
+      if (code) await supabase.auth.exchangeCodeForSession(code).catch(() => null);
+      const { data } = await supabase.auth.getSession();
+      if (data.session) return setReady(true);
+      setTimeout(async () => {
+        const { data: d2 } = await supabase.auth.getSession();
+        if (d2.session) setReady(true); else setFailed(true);
+      }, 2500);
+    })();
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -51,7 +56,9 @@ function ResetPasswordPage() {
         <h1 className="font-display text-xl font-extrabold text-center">Nouveau mot de passe</h1>
         {!ready ? (
           <p className="mt-4 text-sm text-center text-muted-foreground">
-            Vérification du lien de récupération...
+            {failed
+              ? "Lien expiré ou invalide. Retournez à la connexion et cliquez à nouveau sur « Mot de passe oublié »."
+              : "Vérification du lien de récupération..."}
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-3">
