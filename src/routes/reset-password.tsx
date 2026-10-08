@@ -43,7 +43,7 @@ function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(error.message.toLowerCase().includes("different") ? "Choisissez un mot de passe différent de l'ancien." : "Échec. Redemandez un nouveau lien.");
       return;
     }
     toast.success("Mot de passe mis à jour");
