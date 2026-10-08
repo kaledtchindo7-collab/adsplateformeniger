@@ -325,52 +325,88 @@ export type Database = {
       }
       formations: {
         Row: {
+          categorie: string | null
+          content_name: string | null
+          content_path: string | null
+          content_size: number | null
           countdown_end: string | null
+          cover_path: string | null
           cover_url: string | null
           created_at: string
           creator_id: string
           description: string | null
+          description_courte: string | null
+          duree_estimee: string | null
+          gratuite: boolean
           id: string
+          langue: string | null
           niveau: string | null
           prix: number
           prix_promo: number | null
+          reference: string | null
           statut: string
           titre: string
           type_fichier: string | null
           updated_at: string
           url_stockage: string | null
+          ventes: number
+          vues: number
         }
         Insert: {
+          categorie?: string | null
+          content_name?: string | null
+          content_path?: string | null
+          content_size?: number | null
           countdown_end?: string | null
+          cover_path?: string | null
           cover_url?: string | null
           created_at?: string
           creator_id: string
           description?: string | null
+          description_courte?: string | null
+          duree_estimee?: string | null
+          gratuite?: boolean
           id?: string
+          langue?: string | null
           niveau?: string | null
           prix?: number
           prix_promo?: number | null
+          reference?: string | null
           statut?: string
           titre: string
           type_fichier?: string | null
           updated_at?: string
           url_stockage?: string | null
+          ventes?: number
+          vues?: number
         }
         Update: {
+          categorie?: string | null
+          content_name?: string | null
+          content_path?: string | null
+          content_size?: number | null
           countdown_end?: string | null
+          cover_path?: string | null
           cover_url?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
+          description_courte?: string | null
+          duree_estimee?: string | null
+          gratuite?: boolean
           id?: string
+          langue?: string | null
           niveau?: string | null
           prix?: number
           prix_promo?: number | null
+          reference?: string | null
           statut?: string
           titre?: string
           type_fichier?: string | null
           updated_at?: string
           url_stockage?: string | null
+          ventes?: number
+          vues?: number
         }
         Relationships: []
       }

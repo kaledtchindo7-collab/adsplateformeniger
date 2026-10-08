@@ -36,6 +36,13 @@
       "when": 1791502896297,
       "tag": "0004_transfer_phone_normalize",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791503415491,
+      "tag": "0005_formations_v2_columns_and_storage",
+      "breakpoints": true
     }
   ]
 }
