@@ -6,6 +6,7 @@ const items = [
   { to: "/admin/users", label: "Utilisateurs", icon: "👥" },
   { to: "/admin/payments", label: "Paiements", icon: "💳" },
   { to: "/admin/withdrawals", label: "Retraits", icon: "💸" },
+  { to: "/admin/formations", label: "Formations", icon: "🎓" },
   { to: "/admin/promo", label: "Codes Promo", icon: "🎟️" },
   { to: "/admin/broadcast", label: "Annonces", icon: "📣" },
   { to: "/admin/tokens", label: "Tokens & Liens", icon: "🔑" },
