@@ -42,6 +42,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin/audit'
 import { Route as AuthenticatedAdminBroadcastRouteImport } from './routes/_authenticated/admin/broadcast'
+import { Route as AuthenticatedAdminFormationsRouteImport } from './routes/_authenticated/admin/formations'
 import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin/payments'
 import { Route as AuthenticatedAdminPromoRouteImport } from './routes/_authenticated/admin/promo'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
@@ -219,6 +220,12 @@ const AuthenticatedAdminBroadcastRoute =
     path: '/broadcast',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminFormationsRoute =
+  AuthenticatedAdminFormationsRouteImport.update({
+    id: '/formations',
+    path: '/formations',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminPaymentsRoute =
   AuthenticatedAdminPaymentsRouteImport.update({
     id: '/payments',
@@ -303,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/broadcast': typeof AuthenticatedAdminBroadcastRoute
+  '/admin/formations': typeof AuthenticatedAdminFormationsRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/promo': typeof AuthenticatedAdminPromoRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -345,6 +353,7 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/broadcast': typeof AuthenticatedAdminBroadcastRoute
+  '/admin/formations': typeof AuthenticatedAdminFormationsRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/promo': typeof AuthenticatedAdminPromoRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -390,6 +399,7 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/broadcast': typeof AuthenticatedAdminBroadcastRoute
+  '/_authenticated/admin/formations': typeof AuthenticatedAdminFormationsRoute
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/_authenticated/admin/promo': typeof AuthenticatedAdminPromoRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/admin/audit'
     | '/admin/broadcast'
+    | '/admin/formations'
     | '/admin/payments'
     | '/admin/promo'
     | '/admin/settings'
@@ -477,6 +488,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/admin/audit'
     | '/admin/broadcast'
+    | '/admin/formations'
     | '/admin/payments'
     | '/admin/promo'
     | '/admin/settings'
@@ -521,6 +533,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/broadcast'
+    | '/_authenticated/admin/formations'
     | '/_authenticated/admin/payments'
     | '/_authenticated/admin/promo'
     | '/_authenticated/admin/settings'
@@ -779,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBroadcastRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/formations': {
+      id: '/_authenticated/admin/formations'
+      path: '/formations'
+      fullPath: '/admin/formations'
+      preLoaderRoute: typeof AuthenticatedAdminFormationsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/payments': {
       id: '/_authenticated/admin/payments'
       path: '/payments'
@@ -848,6 +868,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminBroadcastRoute: typeof AuthenticatedAdminBroadcastRoute
+  AuthenticatedAdminFormationsRoute: typeof AuthenticatedAdminFormationsRoute
   AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
   AuthenticatedAdminPromoRoute: typeof AuthenticatedAdminPromoRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
@@ -863,6 +884,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
   {
     AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
     AuthenticatedAdminBroadcastRoute: AuthenticatedAdminBroadcastRoute,
+    AuthenticatedAdminFormationsRoute: AuthenticatedAdminFormationsRoute,
     AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,
     AuthenticatedAdminPromoRoute: AuthenticatedAdminPromoRoute,
     AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
