@@ -247,6 +247,7 @@ export type Database = {
           icon: string | null
           id: string
           name: string
+          owner_id: string | null
           slug: string
           sort_order: number
         }
@@ -259,6 +260,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name: string
+          owner_id?: string | null
           slug: string
           sort_order?: number
         }
@@ -271,8 +273,107 @@ export type Database = {
           icon?: string | null
           id?: string
           name?: string
+          owner_id?: string | null
           slug?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      codes_parrainage: {
+        Row: {
+          code: string | null
+          created_at: string
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      commande_items: {
+        Row: {
+          commande_id: string | null
+          id: string
+          nom_produit: string | null
+          prix_unitaire: number
+          product_id: string | null
+          quantite: number
+        }
+        Insert: {
+          commande_id?: string | null
+          id?: string
+          nom_produit?: string | null
+          prix_unitaire?: number
+          product_id?: string | null
+          quantite?: number
+        }
+        Update: {
+          commande_id?: string | null
+          id?: string
+          nom_produit?: string | null
+          prix_unitaire?: number
+          product_id?: string | null
+          quantite?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commande_items_commande_id_fkey"
+            columns: ["commande_id"]
+            isOneToOne: false
+            referencedRelation: "commandes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commandes: {
+        Row: {
+          acheteur_id: string | null
+          boutique_id: string | null
+          commission: number
+          created_at: string
+          id: string
+          moyen_paiement: string | null
+          net_vendeur: number
+          paye_le: string | null
+          reference: string | null
+          statut: string
+          total: number
+        }
+        Insert: {
+          acheteur_id?: string | null
+          boutique_id?: string | null
+          commission?: number
+          created_at?: string
+          id?: string
+          moyen_paiement?: string | null
+          net_vendeur?: number
+          paye_le?: string | null
+          reference?: string | null
+          statut?: string
+          total?: number
+        }
+        Update: {
+          acheteur_id?: string | null
+          boutique_id?: string | null
+          commission?: number
+          created_at?: string
+          id?: string
+          moyen_paiement?: string | null
+          net_vendeur?: number
+          paye_le?: string | null
+          reference?: string | null
+          statut?: string
+          total?: number
         }
         Relationships: []
       }
@@ -494,7 +595,116 @@ export type Database = {
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      paiements_externes: {
+        Row: {
+          confirme_le: string | null
+          created_at: string
+          devise: string
+          fournisseur: string | null
+          id: string
+          montant_attendu: number | null
+          montant_recu: number | null
+          motif: string | null
+          reference_fournisseur: string | null
+          statut: string
+          user_id: string | null
+          webhook_brut: Json | null
+        }
+        Insert: {
+          confirme_le?: string | null
+          created_at?: string
+          devise?: string
+          fournisseur?: string | null
+          id?: string
+          montant_attendu?: number | null
+          montant_recu?: number | null
+          motif?: string | null
+          reference_fournisseur?: string | null
+          statut?: string
+          user_id?: string | null
+          webhook_brut?: Json | null
+        }
+        Update: {
+          confirme_le?: string | null
+          created_at?: string
+          devise?: string
+          fournisseur?: string | null
+          id?: string
+          montant_attendu?: number | null
+          montant_recu?: number | null
+          motif?: string | null
+          reference_fournisseur?: string | null
+          statut?: string
+          user_id?: string | null
+          webhook_brut?: Json | null
+        }
+        Relationships: []
+      }
+      panier_items: {
+        Row: {
+          created_at: string
+          id: string
+          product_id: string | null
+          quantite: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          product_id?: string | null
+          quantite?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_id?: string | null
+          quantite?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      parrainages: {
+        Row: {
+          created_at: string
+          filleul_id: string | null
+          id: string
+          parrain_id: string | null
+          recompense: number
+          statut: string
+          valide_le: string | null
+        }
+        Insert: {
+          created_at?: string
+          filleul_id?: string | null
+          id?: string
+          parrain_id?: string | null
+          recompense?: number
+          statut?: string
+          valide_le?: string | null
+        }
+        Update: {
+          created_at?: string
+          filleul_id?: string | null
+          id?: string
+          parrain_id?: string | null
+          recompense?: number
+          statut?: string
+          valide_le?: string | null
+        }
+        Relationships: []
       }
       payment_requests: {
         Row: {
@@ -573,6 +783,36 @@ export type Database = {
         }
         Relationships: []
       }
+      portefeuille_mouvements: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          montant: number
+          reference_id: string | null
+          type: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          montant?: number
+          reference_id?: string | null
+          type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          montant?: number
+          reference_id?: string | null
+          type?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       product_reviews: {
         Row: {
           comment: string | null
@@ -629,6 +869,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_publics"
             referencedColumns: ["id"]
           },
         ]
@@ -848,6 +1095,87 @@ export type Database = {
         }
         Relationships: []
       }
+      push_abonnements: {
+        Row: {
+          appareil: string | null
+          auth: string | null
+          created_at: string
+          endpoint: string | null
+          id: string
+          p256dh: string | null
+          user_id: string | null
+        }
+        Insert: {
+          appareil?: string | null
+          auth?: string | null
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          p256dh?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          appareil?: string | null
+          auth?: string | null
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          p256dh?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      qr_scans: {
+        Row: {
+          admin_id: string | null
+          boutique_id: string | null
+          code: string | null
+          created_at: string
+          id: string
+          resultat: string | null
+          role_scanneur: string | null
+        }
+        Insert: {
+          admin_id?: string | null
+          boutique_id?: string | null
+          code?: string | null
+          created_at?: string
+          id?: string
+          resultat?: string | null
+          role_scanneur?: string | null
+        }
+        Update: {
+          admin_id?: string | null
+          boutique_id?: string | null
+          code?: string | null
+          created_at?: string
+          id?: string
+          resultat?: string | null
+          role_scanneur?: string | null
+        }
+        Relationships: []
+      }
+      qr_utilisateurs: {
+        Row: {
+          code: string | null
+          created_at: string
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       referrals: {
         Row: {
           code_used: string
@@ -878,6 +1206,72 @@ export type Database = {
           referrer_id?: string
           reward_amount?: number
           reward_paid?: boolean
+        }
+        Relationships: []
+      }
+      retraits: {
+        Row: {
+          created_at: string
+          id: string
+          montant: number
+          moyen_paiement: string | null
+          note_admin: string | null
+          numero: string | null
+          statut: string
+          traite_le: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          montant?: number
+          moyen_paiement?: string | null
+          note_admin?: string | null
+          numero?: string | null
+          statut?: string
+          traite_le?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          montant?: number
+          moyen_paiement?: string | null
+          note_admin?: string | null
+          numero?: string | null
+          statut?: string
+          traite_le?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      signalements: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          motif: string | null
+          product_id: string | null
+          statut: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          motif?: string | null
+          product_id?: string | null
+          statut?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          motif?: string | null
+          product_id?: string | null
+          statut?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1087,6 +1481,77 @@ export type Database = {
       }
     }
     Views: {
+      products_publics: {
+        Row: {
+          boutique_id: string | null
+          category: string | null
+          created_at: string | null
+          currency: string | null
+          delegated_commission_pct: number | null
+          description: string | null
+          featured: boolean | null
+          id: string | null
+          image_url: string | null
+          images: string[] | null
+          price: number | null
+          rejection_reason: string | null
+          sales_count: number | null
+          seller_id: string | null
+          slug: string | null
+          status: Database["public"]["Enums"]["product_status"] | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          boutique_id?: string | null
+          category?: string | null
+          created_at?: string | null
+          currency?: string | null
+          delegated_commission_pct?: number | null
+          description?: string | null
+          featured?: boolean | null
+          id?: string | null
+          image_url?: string | null
+          images?: string[] | null
+          price?: number | null
+          rejection_reason?: string | null
+          sales_count?: number | null
+          seller_id?: string | null
+          slug?: string | null
+          status?: Database["public"]["Enums"]["product_status"] | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          boutique_id?: string | null
+          category?: string | null
+          created_at?: string | null
+          currency?: string | null
+          delegated_commission_pct?: number | null
+          description?: string | null
+          featured?: boolean | null
+          id?: string | null
+          image_url?: string | null
+          images?: string[] | null
+          price?: number | null
+          rejection_reason?: string | null
+          sales_count?: number | null
+          seller_id?: string | null
+          slug?: string | null
+          status?: Database["public"]["Enums"]["product_status"] | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_boutique_id_fkey"
+            columns: ["boutique_id"]
+            isOneToOne: false
+            referencedRelation: "boutiques"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       treasury_summary: {
         Row: {
           pending_payments: number | null
@@ -1104,6 +1569,10 @@ export type Database = {
         Args: { _delta: number; _reason: string; _user_id: string }
         Returns: Json
       }
+      ajouter_au_panier: {
+        Args: { p_product: string; p_qte?: number }
+        Returns: undefined
+      }
       approve_payment: { Args: { _payment_id: string }; Returns: Json }
       approve_payment_with_token: {
         Args: { _payment_id: string }
@@ -1114,6 +1583,12 @@ export type Database = {
         Args: { _approve: boolean; _reason?: string; _user_id: string }
         Returns: Json
       }
+      demander_retrait: {
+        Args: { p_montant: number; p_moyen: string; p_numero: string }
+        Returns: Json
+      }
+      enregistrer_parrainage: { Args: { p_code: string }; Returns: boolean }
+      est_admin: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1122,6 +1597,18 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      marquer_commande_remise: { Args: { p_code: string }; Returns: Json }
+      mes_boutiques_ids: { Args: never; Returns: string[] }
+      mon_solde: { Args: never; Returns: number }
+      notifier_admin: {
+        Args: {
+          p_lien: string
+          p_message: string
+          p_titre: string
+          p_type: string
+        }
+        Returns: undefined
+      }
       notify_user: {
         Args: {
           _body: string
@@ -1132,6 +1619,8 @@ export type Database = {
         }
         Returns: string
       }
+      obtenir_mon_code: { Args: never; Returns: string }
+      obtenir_mon_qr: { Args: never; Returns: string }
       record_sale: {
         Args: { _product_id: string; _reseller_id?: string }
         Returns: Json
@@ -1148,10 +1637,16 @@ export type Database = {
         Args: { _amount: number; _destination: string; _method: string }
         Returns: Json
       }
+      traiter_retrait: {
+        Args: { p_decision: string; p_id: string; p_note?: string }
+        Returns: Json
+      }
       transfer_funds: {
         Args: { _amount: number; _recipient: string }
         Returns: Json
       }
+      verifier_qr: { Args: { p_code: string }; Returns: Json }
+      verifier_qr_vendeur: { Args: { p_code: string }; Returns: Json }
     }
     Enums: {
       account_status: "pending" | "active" | "rejected" | "banned"
