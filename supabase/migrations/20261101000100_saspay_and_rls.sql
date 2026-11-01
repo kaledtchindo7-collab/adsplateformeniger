@@ -51,9 +51,8 @@ BEGIN
   INSERT INTO public.wallet_transactions (user_id, type, status, amount, balance_after, reference, description, related_id)
   VALUES (v.user_id, 'deposit', 'completed', v.amount, v_bal, v.provider_payment_id, 'Dépôt SasPay confirmé', v.id);
   UPDATE public.saspay_payments SET status = 'SUCCESS', credited_at = now() WHERE id = _id;
-  INSERT INTO public.notifications (user_id, title, body)
-  SELECT v.user_id, 'Dépôt confirmé ✅', v.amount::text || ' FCFA ajoutés à votre portefeuille'
-  WHERE EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='notifications');
+  INSERT INTO public.notifications (user_id, type, title, body, link)
+  VALUES (v.user_id, 'deposit', 'Dépôt confirmé ✅', v.amount::text || ' FCFA ajoutés à votre portefeuille', '/wallet');
   RETURN jsonb_build_object('ok', true, 'balance', v_bal);
 END $$;
 REVOKE ALL ON FUNCTION public.credit_saspay_payment(UUID) FROM PUBLIC, anon, authenticated;
