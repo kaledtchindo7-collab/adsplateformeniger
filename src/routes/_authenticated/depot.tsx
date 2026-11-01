@@ -63,7 +63,10 @@ function DepotPage() {
         <div className="mt-1 text-3xl font-extrabold">{balance.toLocaleString("fr-FR")} FCFA</div>
       </div>
 
-      <div className="mt-6 space-y-4">
+      <SaspayCard />
+
+      <div className="mt-8 text-xs font-bold uppercase tracking-widest text-muted-foreground">Ou dépôt manuel (validation admin)</div>
+      <div className="mt-3 space-y-4">
         <div>
           <label className="text-sm font-semibold">Montant (FCFA)</label>
           <input type="number" inputMode="numeric" min={1500} value={amount} onChange={(e) => setAmount(e.target.value)}
