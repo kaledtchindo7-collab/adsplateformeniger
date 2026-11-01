@@ -52,6 +52,7 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminValidationsRouteImport } from './routes/_authenticated/admin/validations'
 import { Route as AuthenticatedAdminWithdrawalsRouteImport } from './routes/_authenticated/admin/withdrawals'
 import { Route as AuthenticatedCoursIdRouteImport } from './routes/_authenticated/cours.$id'
+import { Route as ApiPublicWebhooksSaspayRouteImport } from './routes/api/public/webhooks/saspay'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -277,6 +278,11 @@ const AuthenticatedCoursIdRoute = AuthenticatedCoursIdRouteImport.update({
   path: '/cours/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicWebhooksSaspayRoute = ApiPublicWebhooksSaspayRouteImport.update({
+  id: '/api/public/webhooks/saspay',
+  path: '/api/public/webhooks/saspay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -321,6 +327,7 @@ export interface FileRoutesByFullPath {
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -364,6 +371,7 @@ export interface FileRoutesByTo {
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -410,6 +418,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/_authenticated/cours/$id': typeof AuthenticatedCoursIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -456,6 +465,7 @@ export interface FileRouteTypes {
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/admin/'
+    | '/api/public/webhooks/saspay'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/admin'
+    | '/api/public/webhooks/saspay'
   id:
     | '__root__'
     | '/'
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/withdrawals'
     | '/_authenticated/cours/$id'
     | '/_authenticated/admin/'
+    | '/api/public/webhooks/saspay'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -557,6 +569,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ProduitsIdRoute: typeof ProduitsIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicWebhooksSaspayRoute: typeof ApiPublicWebhooksSaspayRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -862,6 +875,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/webhooks/saspay': {
+      id: '/api/public/webhooks/saspay'
+      path: '/api/public/webhooks/saspay'
+      fullPath: '/api/public/webhooks/saspay'
+      preLoaderRoute: typeof ApiPublicWebhooksSaspayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -964,6 +984,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ProduitsIdRoute: ProduitsIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicWebhooksSaspayRoute: ApiPublicWebhooksSaspayRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
