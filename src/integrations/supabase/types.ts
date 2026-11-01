@@ -1245,6 +1245,54 @@ export type Database = {
         }
         Relationships: []
       }
+      saspay_payments: {
+        Row: {
+          amount: number
+          checkout_url: string | null
+          created_at: string
+          credited_at: string | null
+          id: string
+          idempotency_key: string
+          network: string
+          phone: string
+          provider_payment_id: string | null
+          raw: Json | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          checkout_url?: string | null
+          created_at?: string
+          credited_at?: string | null
+          id?: string
+          idempotency_key: string
+          network?: string
+          phone: string
+          provider_payment_id?: string | null
+          raw?: Json | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          checkout_url?: string | null
+          created_at?: string
+          credited_at?: string | null
+          id?: string
+          idempotency_key?: string
+          network?: string
+          phone?: string
+          provider_payment_id?: string | null
+          raw?: Json | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       signalements: {
         Row: {
           created_at: string
@@ -1579,6 +1627,7 @@ export type Database = {
         Returns: Json
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
+      credit_saspay_payment: { Args: { _id: string }; Returns: Json }
       decide_account_validation: {
         Args: { _approve: boolean; _reason?: string; _user_id: string }
         Returns: Json
