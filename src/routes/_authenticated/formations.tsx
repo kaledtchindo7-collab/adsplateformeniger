@@ -41,7 +41,7 @@ function FormationsPage() {
   const [rows, setRows] = useState<Formation[] | null>(null);
   useEffect(() => {
     supabase
-      .from("formations")
+      .from("formations_publiques")
       .select("id,titre,description,cover_url,prix,prix_promo,countdown_end,niveau")
       .eq("statut", "active")
       .order("created_at", { ascending: false })

@@ -19,7 +19,7 @@ interface Product {
   description: string | null;
   price: number;
   image_url: string | null;
-  file_url: string | null;
+
   sales_count: number | null;
   category: string | null;
 }
@@ -45,7 +45,7 @@ function StorePage() {
     if (b && !current) { if (shops.length) setRows([]); return; }
     let q = supabase
       .from("products")
-      .select("id,title,description,price,image_url,file_url,sales_count,category")
+      .select("id,title,description,price,image_url,sales_count,category")
       .eq("status", "active");
     if (current) q = q.eq("boutique_id", current.id);
     const { data } = await q.order("created_at", { ascending: false });
