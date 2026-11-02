@@ -30,7 +30,7 @@ function ProductPage() {
   const [buying, setBuying] = useState(false);
 
   useEffect(() => {
-    supabase.from("products").select("*").eq("id", id).maybeSingle()
+    supabase.from("products").select("id,title,description,price,image_url,seller_id,delegated_commission_pct,sales_count,boutique_id").eq("id", id).maybeSingle()
       .then(({ data }) => setP(data as Product | null));
   }, [id]);
 

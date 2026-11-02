@@ -422,6 +422,13 @@ export type Database = {
             referencedRelation: "formations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "cours_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations_publiques"
+            referencedColumns: ["id"]
+          },
         ]
       }
       formations: {
@@ -1051,6 +1058,13 @@ export type Database = {
             referencedRelation: "formations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "progressions_formations_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations_publiques"
+            referencedColumns: ["id"]
+          },
         ]
       }
       promo_codes: {
@@ -1529,6 +1543,75 @@ export type Database = {
       }
     }
     Views: {
+      formations_publiques: {
+        Row: {
+          categorie: string | null
+          countdown_end: string | null
+          cover_url: string | null
+          created_at: string | null
+          creator_id: string | null
+          description: string | null
+          description_courte: string | null
+          duree_estimee: string | null
+          gratuite: boolean | null
+          id: string | null
+          langue: string | null
+          niveau: string | null
+          prix: number | null
+          prix_promo: number | null
+          reference: string | null
+          statut: string | null
+          titre: string | null
+          type_fichier: string | null
+          ventes: number | null
+          vues: number | null
+        }
+        Insert: {
+          categorie?: string | null
+          countdown_end?: string | null
+          cover_url?: string | null
+          created_at?: string | null
+          creator_id?: string | null
+          description?: string | null
+          description_courte?: string | null
+          duree_estimee?: string | null
+          gratuite?: boolean | null
+          id?: string | null
+          langue?: string | null
+          niveau?: string | null
+          prix?: number | null
+          prix_promo?: number | null
+          reference?: string | null
+          statut?: string | null
+          titre?: string | null
+          type_fichier?: string | null
+          ventes?: number | null
+          vues?: number | null
+        }
+        Update: {
+          categorie?: string | null
+          countdown_end?: string | null
+          cover_url?: string | null
+          created_at?: string | null
+          creator_id?: string | null
+          description?: string | null
+          description_courte?: string | null
+          duree_estimee?: string | null
+          gratuite?: boolean | null
+          id?: string | null
+          langue?: string | null
+          niveau?: string | null
+          prix?: number | null
+          prix_promo?: number | null
+          reference?: string | null
+          statut?: string | null
+          titre?: string | null
+          type_fichier?: string | null
+          ventes?: number | null
+          vues?: number | null
+        }
+        Relationships: []
+      }
       products_publics: {
         Row: {
           boutique_id: string | null

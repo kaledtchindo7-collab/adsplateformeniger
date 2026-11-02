@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Store as StoreIcon, ShoppingCart, Download, Link2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { celebrate } from "@/components/motion";
+import { getProductDownload } from "@/lib/downloads.functions";
 
 export const Route = createFileRoute("/_authenticated/store")({
   validateSearch: (s: Record<string, unknown>): { b?: string } => (typeof s.b === "string" ? { b: s.b } : {}),
@@ -19,7 +20,7 @@ interface Product {
   description: string | null;
   price: number;
   image_url: string | null;
-  file_url: string | null;
+
   sales_count: number | null;
   category: string | null;
 }
@@ -45,7 +46,7 @@ function StorePage() {
     if (b && !current) { if (shops.length) setRows([]); return; }
     let q = supabase
       .from("products")
-      .select("id,title,description,price,image_url,file_url,sales_count,category")
+      .select("id,title,description,price,image_url,sales_count,category")
       .eq("status", "active");
     if (current) q = q.eq("boutique_id", current.id);
     const { data } = await q.order("created_at", { ascending: false });
@@ -76,12 +77,10 @@ function StorePage() {
     }
   }
 
-  function download(p: Product) {
-    if (!p.file_url) {
-      toast.info("Fichier bientôt disponible. Contactez le vendeur.");
-      return;
-    }
-    window.open(p.file_url, "_blank", "noopener");
+  async function download(p: Product) {
+    const r = await getProductDownload({ data: { productId: p.id } });
+    if (!r.ok) return toast.info(r.error);
+    window.open(r.url, "_blank", "noopener");
   }
 
   return (

@@ -21,7 +21,7 @@ function CoursPage() {
 
   useEffect(() => {
     Promise.all([
-      supabase.from("formations").select("id,titre,description,cover_url").eq("id", id).maybeSingle(),
+      supabase.from("formations_publiques").select("id,titre,description,cover_url").eq("id", id).maybeSingle(),
       supabase.from("cours").select("*").eq("formation_id", id).order("ordre"),
     ]).then(([f, c]) => {
       setFormation(f.data as Formation | null);
