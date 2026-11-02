@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrate } from "@/components/motion";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { SaspayCard } from "@/components/SaspayCard";
 
 export const Route = createFileRoute("/_authenticated/depot")({ component: DepotPage });
 
