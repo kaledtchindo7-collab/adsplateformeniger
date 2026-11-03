@@ -25,7 +25,16 @@ export const Route = createFileRoute("/api/public/webhooks/saspay")({
         let q = supabaseAdmin.from("saspay_payments" as any).select("id");
         q = providerId ? q.eq("provider_payment_id", providerId) : q.eq("id", localHint ?? "00000000-0000-0000-0000-000000000000");
         const { data: row } = await q.maybeSingle();
-        if (!row) return Response.json({ ok: true, ignored: true });
+        if (!row) {
+          const { reconcileProductPayment } = await import("@/lib/saspay.server");
+          const hint = payload?.metadata?.ads_product_payment_id;
+          let pq = supabaseAdmin.from("product_payments").select("id");
+          pq = providerId ? pq.eq("provider_payment_id", providerId) : pq.eq("id", hint ?? "00000000-0000-0000-0000-000000000000");
+          const { data: pr } = await pq.maybeSingle();
+          if (!pr) return Response.json({ ok: true, ignored: true });
+          const res = await reconcileProductPayment(pr.id);
+          return Response.json({ ok: true, status: res.status });
+        }
 
         // Never trust webhook body alone: re-verify with SasPay before crediting.
         const res = await reconcileSaspayPayment((row as any).id);
