@@ -16,6 +16,7 @@ import { Route as EvenementsRouteImport } from './routes/evenements'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StoreRouteImport } from './routes/store'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
@@ -33,7 +34,6 @@ import { Route as AuthenticatedParrainageRouteImport } from './routes/_authentic
 import { Route as AuthenticatedProduitsRouteImport } from './routes/_authenticated/produits'
 import { Route as AuthenticatedRetraitRouteImport } from './routes/_authenticated/retrait'
 import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
-import { Route as AuthenticatedStoreRouteImport } from './routes/_authenticated/store'
 import { Route as AuthenticatedSuiviRouteImport } from './routes/_authenticated/suivi'
 import { Route as AuthenticatedTransfertRouteImport } from './routes/_authenticated/transfert'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
@@ -86,6 +86,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoreRoute = StoreRouteImport.update({
+  id: '/store',
+  path: '/store',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -173,11 +178,6 @@ const AuthenticatedRetraitRoute = AuthenticatedRetraitRouteImport.update({
 const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
   id: '/services',
   path: '/services',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedStoreRoute = AuthenticatedStoreRouteImport.update({
-  id: '/store',
-  path: '/store',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSuiviRoute = AuthenticatedSuiviRouteImport.update({
@@ -291,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/store': typeof StoreRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/assistant': typeof AuthenticatedAssistantRoute
@@ -308,7 +309,6 @@ export interface FileRoutesByFullPath {
   '/produits': typeof AuthenticatedProduitsRoute
   '/retrait': typeof AuthenticatedRetraitRoute
   '/services': typeof AuthenticatedServicesRoute
-  '/store': typeof AuthenticatedStoreRoute
   '/suivi': typeof AuthenticatedSuiviRoute
   '/transfert': typeof AuthenticatedTransfertRoute
   '/wallet': typeof AuthenticatedWalletRoute
@@ -336,6 +336,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/store': typeof StoreRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/assistant': typeof AuthenticatedAssistantRoute
   '/carte': typeof AuthenticatedCarteRoute
@@ -352,7 +353,6 @@ export interface FileRoutesByTo {
   '/produits': typeof AuthenticatedProduitsRoute
   '/retrait': typeof AuthenticatedRetraitRoute
   '/services': typeof AuthenticatedServicesRoute
-  '/store': typeof AuthenticatedStoreRoute
   '/suivi': typeof AuthenticatedSuiviRoute
   '/transfert': typeof AuthenticatedTransfertRoute
   '/wallet': typeof AuthenticatedWalletRoute
@@ -382,6 +382,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/store': typeof StoreRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRoute
@@ -399,7 +400,6 @@ export interface FileRoutesById {
   '/_authenticated/produits': typeof AuthenticatedProduitsRoute
   '/_authenticated/retrait': typeof AuthenticatedRetraitRoute
   '/_authenticated/services': typeof AuthenticatedServicesRoute
-  '/_authenticated/store': typeof AuthenticatedStoreRoute
   '/_authenticated/suivi': typeof AuthenticatedSuiviRoute
   '/_authenticated/transfert': typeof AuthenticatedTransfertRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
@@ -429,6 +429,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/store'
     | '/admin'
     | '/.well-known/oauth-protected-resource'
     | '/assistant'
@@ -446,7 +447,6 @@ export interface FileRouteTypes {
     | '/produits'
     | '/retrait'
     | '/services'
-    | '/store'
     | '/suivi'
     | '/transfert'
     | '/wallet'
@@ -474,6 +474,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/store'
     | '/.well-known/oauth-protected-resource'
     | '/assistant'
     | '/carte'
@@ -490,7 +491,6 @@ export interface FileRouteTypes {
     | '/produits'
     | '/retrait'
     | '/services'
-    | '/store'
     | '/suivi'
     | '/transfert'
     | '/wallet'
@@ -519,6 +519,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/store'
     | '/_authenticated/admin'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/assistant'
@@ -536,7 +537,6 @@ export interface FileRouteTypes {
     | '/_authenticated/produits'
     | '/_authenticated/retrait'
     | '/_authenticated/services'
-    | '/_authenticated/store'
     | '/_authenticated/suivi'
     | '/_authenticated/transfert'
     | '/_authenticated/wallet'
@@ -566,6 +566,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StoreRoute: typeof StoreRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ProduitsIdRoute: typeof ProduitsIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
@@ -621,6 +622,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/store': {
+      id: '/store'
+      path: '/store'
+      fullPath: '/store'
+      preLoaderRoute: typeof StoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -740,13 +748,6 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof AuthenticatedServicesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/store': {
-      id: '/_authenticated/store'
-      path: '/store'
-      fullPath: '/store'
-      preLoaderRoute: typeof AuthenticatedStoreRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/suivi': {
@@ -938,7 +939,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProduitsRoute: typeof AuthenticatedProduitsRoute
   AuthenticatedRetraitRoute: typeof AuthenticatedRetraitRoute
   AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
-  AuthenticatedStoreRoute: typeof AuthenticatedStoreRoute
   AuthenticatedSuiviRoute: typeof AuthenticatedSuiviRoute
   AuthenticatedTransfertRoute: typeof AuthenticatedTransfertRoute
   AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
@@ -962,7 +962,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProduitsRoute: AuthenticatedProduitsRoute,
   AuthenticatedRetraitRoute: AuthenticatedRetraitRoute,
   AuthenticatedServicesRoute: AuthenticatedServicesRoute,
-  AuthenticatedStoreRoute: AuthenticatedStoreRoute,
   AuthenticatedSuiviRoute: AuthenticatedSuiviRoute,
   AuthenticatedTransfertRoute: AuthenticatedTransfertRoute,
   AuthenticatedWalletRoute: AuthenticatedWalletRoute,
@@ -980,6 +979,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StoreRoute: StoreRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ProduitsIdRoute: ProduitsIdRoute,
