@@ -33,7 +33,6 @@ import { Route as AuthenticatedParrainageRouteImport } from './routes/_authentic
 import { Route as AuthenticatedProduitsRouteImport } from './routes/_authenticated/produits'
 import { Route as AuthenticatedRetraitRouteImport } from './routes/_authenticated/retrait'
 import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
-import { Route as AuthenticatedStoreRouteImport } from './routes/_authenticated/store'
 import { Route as AuthenticatedSuiviRouteImport } from './routes/_authenticated/suivi'
 import { Route as AuthenticatedTransfertRouteImport } from './routes/_authenticated/transfert'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
@@ -175,11 +174,6 @@ const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedStoreRoute = AuthenticatedStoreRouteImport.update({
-  id: '/store',
-  path: '/store',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedSuiviRoute = AuthenticatedSuiviRouteImport.update({
   id: '/suivi',
   path: '/suivi',
@@ -308,7 +302,6 @@ export interface FileRoutesByFullPath {
   '/produits': typeof AuthenticatedProduitsRoute
   '/retrait': typeof AuthenticatedRetraitRoute
   '/services': typeof AuthenticatedServicesRoute
-  '/store': typeof AuthenticatedStoreRoute
   '/suivi': typeof AuthenticatedSuiviRoute
   '/transfert': typeof AuthenticatedTransfertRoute
   '/wallet': typeof AuthenticatedWalletRoute
@@ -352,7 +345,6 @@ export interface FileRoutesByTo {
   '/produits': typeof AuthenticatedProduitsRoute
   '/retrait': typeof AuthenticatedRetraitRoute
   '/services': typeof AuthenticatedServicesRoute
-  '/store': typeof AuthenticatedStoreRoute
   '/suivi': typeof AuthenticatedSuiviRoute
   '/transfert': typeof AuthenticatedTransfertRoute
   '/wallet': typeof AuthenticatedWalletRoute
@@ -399,7 +391,6 @@ export interface FileRoutesById {
   '/_authenticated/produits': typeof AuthenticatedProduitsRoute
   '/_authenticated/retrait': typeof AuthenticatedRetraitRoute
   '/_authenticated/services': typeof AuthenticatedServicesRoute
-  '/_authenticated/store': typeof AuthenticatedStoreRoute
   '/_authenticated/suivi': typeof AuthenticatedSuiviRoute
   '/_authenticated/transfert': typeof AuthenticatedTransfertRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
@@ -446,7 +437,6 @@ export interface FileRouteTypes {
     | '/produits'
     | '/retrait'
     | '/services'
-    | '/store'
     | '/suivi'
     | '/transfert'
     | '/wallet'
@@ -490,7 +480,6 @@ export interface FileRouteTypes {
     | '/produits'
     | '/retrait'
     | '/services'
-    | '/store'
     | '/suivi'
     | '/transfert'
     | '/wallet'
@@ -536,7 +525,6 @@ export interface FileRouteTypes {
     | '/_authenticated/produits'
     | '/_authenticated/retrait'
     | '/_authenticated/services'
-    | '/_authenticated/store'
     | '/_authenticated/suivi'
     | '/_authenticated/transfert'
     | '/_authenticated/wallet'
@@ -742,13 +730,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedServicesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/store': {
-      id: '/_authenticated/store'
-      path: '/store'
-      fullPath: '/store'
-      preLoaderRoute: typeof AuthenticatedStoreRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/suivi': {
       id: '/_authenticated/suivi'
       path: '/suivi'
@@ -938,7 +919,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProduitsRoute: typeof AuthenticatedProduitsRoute
   AuthenticatedRetraitRoute: typeof AuthenticatedRetraitRoute
   AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
-  AuthenticatedStoreRoute: typeof AuthenticatedStoreRoute
   AuthenticatedSuiviRoute: typeof AuthenticatedSuiviRoute
   AuthenticatedTransfertRoute: typeof AuthenticatedTransfertRoute
   AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
@@ -962,7 +942,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProduitsRoute: AuthenticatedProduitsRoute,
   AuthenticatedRetraitRoute: AuthenticatedRetraitRoute,
   AuthenticatedServicesRoute: AuthenticatedServicesRoute,
-  AuthenticatedStoreRoute: AuthenticatedStoreRoute,
   AuthenticatedSuiviRoute: AuthenticatedSuiviRoute,
   AuthenticatedTransfertRoute: AuthenticatedTransfertRoute,
   AuthenticatedWalletRoute: AuthenticatedWalletRoute,
