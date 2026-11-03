@@ -820,6 +820,120 @@ export type Database = {
         }
         Relationships: []
       }
+      product_payments: {
+        Row: {
+          access_token: string
+          amount: number
+          buyer_id: string | null
+          checkout_url: string | null
+          created_at: string
+          guest_name: string | null
+          id: string
+          idempotency_key: string
+          order_id: string | null
+          paid_at: string | null
+          phone: string
+          product_id: string
+          provider_payment_id: string | null
+          raw: Json | null
+          status: string
+        }
+        Insert: {
+          access_token?: string
+          amount: number
+          buyer_id?: string | null
+          checkout_url?: string | null
+          created_at?: string
+          guest_name?: string | null
+          id?: string
+          idempotency_key?: string
+          order_id?: string | null
+          paid_at?: string | null
+          phone: string
+          product_id: string
+          provider_payment_id?: string | null
+          raw?: Json | null
+          status?: string
+        }
+        Update: {
+          access_token?: string
+          amount?: number
+          buyer_id?: string | null
+          checkout_url?: string | null
+          created_at?: string
+          guest_name?: string | null
+          id?: string
+          idempotency_key?: string
+          order_id?: string | null
+          paid_at?: string | null
+          phone?: string
+          product_id?: string
+          provider_payment_id?: string | null
+          raw?: Json | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_payments_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_payments_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_questions: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          author_id: string
+          created_at: string
+          id: string
+          product_id: string
+          question: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          author_id: string
+          created_at?: string
+          id?: string
+          product_id: string
+          question: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          author_id?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_questions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_questions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_reviews: {
         Row: {
           comment: string | null
@@ -908,6 +1022,7 @@ export type Database = {
           status: Database["public"]["Enums"]["product_status"]
           title: string
           updated_at: string
+          views_count: number
         }
         Insert: {
           boutique_id: string
@@ -929,6 +1044,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["product_status"]
           title: string
           updated_at?: string
+          views_count?: number
         }
         Update: {
           boutique_id?: string
@@ -950,6 +1066,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["product_status"]
           title?: string
           updated_at?: string
+          views_count?: number
         }
         Relationships: [
           {
@@ -1632,6 +1749,7 @@ export type Database = {
           status: Database["public"]["Enums"]["product_status"] | null
           title: string | null
           updated_at: string | null
+          views_count: number | null
         }
         Insert: {
           boutique_id?: string | null
@@ -1652,6 +1770,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["product_status"] | null
           title?: string | null
           updated_at?: string | null
+          views_count?: number | null
         }
         Update: {
           boutique_id?: string | null
@@ -1672,6 +1791,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["product_status"] | null
           title?: string | null
           updated_at?: string | null
+          views_count?: number | null
         }
         Relationships: [
           {
@@ -1710,6 +1830,7 @@ export type Database = {
         Returns: Json
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
+      complete_product_payment: { Args: { _id: string }; Returns: Json }
       credit_saspay_payment: { Args: { _id: string }; Returns: Json }
       decide_account_validation: {
         Args: { _approve: boolean; _reason?: string; _user_id: string }
@@ -1728,6 +1849,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_product_view: { Args: { _id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       marquer_commande_remise: { Args: { p_code: string }; Returns: Json }
       mes_boutiques_ids: { Args: never; Returns: string[] }
@@ -1796,6 +1918,7 @@ export type Database = {
         | "adjustment"
         | "fee"
         | "refund"
+        | "purchase"
       withdrawal_status: "pending" | "processing" | "approved" | "rejected"
     }
     CompositeTypes: {
@@ -1939,6 +2062,7 @@ export const Constants = {
         "adjustment",
         "fee",
         "refund",
+        "purchase",
       ],
       withdrawal_status: ["pending", "processing", "approved", "rejected"],
     },
