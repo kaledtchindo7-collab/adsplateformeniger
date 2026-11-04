@@ -64,6 +64,13 @@
       "when": 1793664290699,
       "tag": "0008_public_store_reviews_guest_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793751015089,
+      "tag": "0009_boutique_perso_commission20",
+      "breakpoints": true
     }
   ]
 }

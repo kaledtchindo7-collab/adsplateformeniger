@@ -1841,6 +1841,7 @@ export type Database = {
         Returns: Json
       }
       enregistrer_parrainage: { Args: { p_code: string }; Returns: boolean }
+      ensure_my_boutique: { Args: never; Returns: string }
       est_admin: { Args: never; Returns: boolean }
       has_role: {
         Args: {

@@ -41,9 +41,10 @@ function MyProductsPage() {
   const [boutiques, setBoutiques] = useState<Boutique[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", price: "", boutique_id: "", delegated_commission_pct: "10" });
+  const [form, setForm] = useState({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10" });
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -107,10 +108,14 @@ function MyProductsPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if (!form.title || !form.price || !form.boutique_id) return toast.error("Champs requis");
+    if (!form.title || !form.price) return toast.error("Champs requis");
+    setSaving(true);
+    const { data: bid, error: be } = await supabase.rpc("ensure_my_boutique");
+    if (be) { setSaving(false); return toast.error(be.message); }
     const { error } = await supabase.from("products").insert({
       seller_id: user.id,
-      boutique_id: form.boutique_id,
+      boutique_id: bid as string,
+      category: form.category,
       title: form.title,
       description: form.description,
       price: Number(form.price),
@@ -119,9 +124,10 @@ function MyProductsPage() {
       delegated_commission_pct: Number(form.delegated_commission_pct) || 10,
       status: "pending",
     });
+    setSaving(false);
     if (error) return toast.error(error.message);
-    toast.success("Produit soumis pour validation");
-    setForm({ title: "", description: "", price: "", boutique_id: "", delegated_commission_pct: "10" });
+    toast.success("Produit publié dans votre boutique");
+    setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10" });
     setPhotos([]);
     setShowForm(false);
     load();
@@ -144,10 +150,9 @@ function MyProductsPage() {
             className="rounded-md border border-input bg-background px-3 py-2 text-sm sm:col-span-2 min-h-20" />
           <input required type="number" min="0" placeholder="Prix (FCFA)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm" />
-          <select required value={form.boutique_id} onChange={(e) => setForm({ ...form, boutique_id: e.target.value })}
+          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <option value="">-- Boutique --</option>
-            {boutiques.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            {["Mode & Beauté","Téléphones & Électronique","Alimentation","Maison","Formations & E-books","Services","Artisanat","Autre"].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
 
           <div className="sm:col-span-2">
@@ -203,8 +208,9 @@ function MyProductsPage() {
             <input type="number" min="0" max="30" value={form.delegated_commission_pct} onChange={(e) => setForm({ ...form, delegated_commission_pct: e.target.value })}
               className="mt-1 w-32 rounded-md border border-input bg-background px-3 py-2 text-sm" />
           </div>
-          <button disabled={uploading} className="rounded-lg bg-hero px-5 py-2.5 text-sm font-bold text-primary-foreground sm:col-span-2 disabled:opacity-60">
-            Soumettre
+          <button disabled={uploading || saving} className="rounded-lg bg-hero px-5 py-2.5 text-sm font-bold text-primary-foreground sm:col-span-2 disabled:opacity-60 inline-flex items-center justify-center gap-2">
+            {saving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {saving ? "Publication..." : "Publier"}
           </button>
         </form>
       )}
