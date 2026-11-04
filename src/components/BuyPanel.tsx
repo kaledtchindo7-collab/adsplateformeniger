@@ -120,7 +120,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
         <p className="text-muted-foreground">Confirmez sur votre téléphone Airtel Money avec votre code PIN. Cette page se met à jour automatiquement.</p>
         <a href="tel:*400%23" className="flex w-full items-center justify-center gap-2 rounded-lg bg-destructive py-3 font-bold text-destructive-foreground">📲 Ouvrir le code Airtel Money (*400#)</a>
         {(pending as { checkoutUrl?: string | null }).checkoutUrl && (
-          <a href={(pending as { checkoutUrl?: string | null }).checkoutUrl!} target="_blank" rel="noopener" className="block w-full rounded-lg border border-primary py-2 text-center font-bold text-primary">Ouvrir la page de paiement SasPay</a>
+          <iframe src={(pending as { checkoutUrl?: string | null }).checkoutUrl!} title="Paiement SasPay" className="h-[520px] w-full rounded-lg border border-border bg-background" allow="payment" />
         )}
         <div className="flex gap-2">
           <button onClick={() => check(pending)} className="flex-1 rounded-lg bg-primary py-2 font-bold text-primary-foreground">J'ai payé, vérifier</button>

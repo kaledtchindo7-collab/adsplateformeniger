@@ -18,18 +18,21 @@ export const Route = createFileRoute("/store")({
   component: StorePage,
 });
 
-interface Product { id: string; title: string; price: number; image_url: string | null; sales_count: number; views_count: number; category: string | null }
+interface Product { id: string; title: string; price: number; image_url: string | null; sales_count: number; views_count: number; category: string | null; boutique_id: string | null }
 
 function StorePage() {
   const router = useRouter();
   const [rows, setRows] = useState<Product[] | null>(null);
   const [ratings, setRatings] = useState<Record<string, { sum: number; n: number }>>({});
   const [cat, setCat] = useState<string | null>(null);
+  const [shops, setShops] = useState<{ id: string; name: string }[]>([]);
+  const [shop, setShop] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from("products_publics").select("id,title,price,image_url,sales_count,views_count,category")
+    supabase.from("products_publics").select("id,title,price,image_url,sales_count,views_count,category,boutique_id")
       .order("created_at", { ascending: false })
       .then(({ data }) => setRows((data ?? []) as Product[]));
+    supabase.from("boutiques").select("id,name").eq("active", true).then(({ data }) => setShops(data ?? []));
     supabase.from("product_reviews").select("product_id,rating").then(({ data }) => {
       const m: Record<string, { sum: number; n: number }> = {};
       (data ?? []).forEach((r) => { const x = (m[r.product_id] ??= { sum: 0, n: 0 }); x.sum += r.rating; x.n++; });
@@ -38,7 +41,9 @@ function StorePage() {
   }, []);
 
   const cats = Array.from(new Set((rows ?? []).map((p) => p.category).filter(Boolean))) as string[];
-  const shown = (rows ?? []).filter((p) => !cat || p.category === cat);
+  const shown = (rows ?? []).filter((p) => (!cat || p.category === cat) && (!shop || p.boutique_id === shop));
+  const shopList = shops.map((b) => ({ ...b, items: (rows ?? []).filter((p) => p.boutique_id === b.id) })).filter((b) => b.items.length > 0);
+  const shopName = shops.find((b) => b.id === shop)?.name;
 
   function share() {
     const url = `${window.location.origin}/store`;
@@ -66,6 +71,37 @@ function StorePage() {
           </div>
         )}
       </div>
+
+      {shopList.length > 0 && (
+        <div className="px-4 mt-4 max-w-6xl mx-auto">
+          <div className="text-sm font-bold mb-2">Boutiques des vendeurs</div>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {shopList.map((b) => (
+              <button key={b.id} onClick={() => setShop(shop === b.id ? null : b.id)}
+                className={`shrink-0 w-44 rounded-2xl border p-3 text-left ${shop === b.id ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
+                <div className="flex items-center gap-2"><StoreIcon className="h-4 w-4 text-primary" /><span className="text-sm font-bold truncate">{b.name}</span></div>
+                <div className="mt-2 flex gap-1">
+                  {b.items.slice(0, 3).map((p) => (
+                    <div key={p.id} className="h-10 w-10 overflow-hidden rounded-md bg-muted grid place-items-center">
+                      {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <span>📦</span>}
+                    </div>
+                  ))}
+                </div>
+                <ul className="mt-2 space-y-0.5 text-[11px] text-muted-foreground">
+                  {b.items.slice(0, 3).map((p) => <li key={p.id} className="truncate">• {p.title}</li>)}
+                </ul>
+                <div className="mt-1 text-[10px] font-bold text-primary">{b.items.length} produit(s)</div>
+              </button>
+            ))}
+          </div>
+          {shopName && (
+            <div className="mt-2 flex items-center justify-between text-sm">
+              <span className="font-bold">{shopName}</span>
+              <button onClick={() => setShop(null)} className="text-xs text-primary font-bold">Voir toutes les boutiques</button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="px-4 mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-6xl mx-auto">
         {rows === null ? (
