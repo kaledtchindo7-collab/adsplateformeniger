@@ -78,11 +78,10 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
         ? await startMemberProductPayment({ data: { productId: product.id, phone } })
         : await startGuestProductPayment({ data: { productId: product.id, phone, name: name.trim() } });
       if (!r.ok) return toast.error(r.error);
-      const p = { id: r.id, token: r.token };
+      const p = { id: r.id, token: r.token, checkoutUrl: r.checkoutUrl ?? null };
       localStorage.setItem(key(product.id), JSON.stringify(p));
       setPending(p); setStatus("PENDING");
       toast.info("Validez le paiement sur votre téléphone (code USSD Airtel).");
-      if (r.checkoutUrl) window.open(r.checkoutUrl, "_blank", "noopener");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erreur de paiement");
     } finally { setBusy(false); }
@@ -118,7 +117,11 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     return (
       <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 space-y-3 text-sm">
         <div className="flex items-center gap-2 font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Paiement en attente</div>
-        <p className="text-muted-foreground">Confirmez sur votre téléphone Airtel Money. Cette page se met à jour automatiquement.</p>
+        <p className="text-muted-foreground">Confirmez sur votre téléphone Airtel Money avec votre code PIN. Cette page se met à jour automatiquement.</p>
+        <a href="tel:*400%23" className="flex w-full items-center justify-center gap-2 rounded-lg bg-destructive py-3 font-bold text-destructive-foreground">📲 Ouvrir le code Airtel Money (*400#)</a>
+        {(pending as { checkoutUrl?: string | null }).checkoutUrl && (
+          <a href={(pending as { checkoutUrl?: string | null }).checkoutUrl!} target="_blank" rel="noopener" className="block w-full rounded-lg border border-primary py-2 text-center font-bold text-primary">Ouvrir la page de paiement SasPay</a>
+        )}
         <div className="flex gap-2">
           <button onClick={() => check(pending)} className="flex-1 rounded-lg bg-primary py-2 font-bold text-primary-foreground">J'ai payé, vérifier</button>
           <button onClick={() => { localStorage.removeItem(key(product.id)); setPending(null); setStatus(null); }} className="rounded-lg border border-border px-3">Annuler</button>
