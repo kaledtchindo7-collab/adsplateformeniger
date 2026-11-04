@@ -1003,7 +1003,7 @@ export type Database = {
       }
       products: {
         Row: {
-          boutique_id: string
+          boutique_id: string | null
           category: string | null
           created_at: string
           currency: string
@@ -1025,7 +1025,7 @@ export type Database = {
           views_count: number
         }
         Insert: {
-          boutique_id: string
+          boutique_id?: string | null
           category?: string | null
           created_at?: string
           currency?: string
@@ -1047,7 +1047,7 @@ export type Database = {
           views_count?: number
         }
         Update: {
-          boutique_id?: string
+          boutique_id?: string | null
           category?: string | null
           created_at?: string
           currency?: string
