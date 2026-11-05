@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, X, Truck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/produits")({
   component: MyProductsPage,
@@ -41,7 +41,7 @@ function MyProductsPage() {
   const [boutiques, setBoutiques] = useState<Boutique[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10" });
+  const [form, setForm] = useState({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -123,11 +123,12 @@ function MyProductsPage() {
       images: photos,
       delegated_commission_pct: Number(form.delegated_commission_pct) || 10,
       status: "pending",
+      product_type: form.product_type,
     });
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Produit publié dans votre boutique");
-    setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10" });
+    setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
     setPhotos([]);
     setShowForm(false);
     load();
@@ -135,15 +136,33 @@ function MyProductsPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="font-display text-2xl font-extrabold">Mes produits</h1>
+      <div className="flex items-center justify-between gap-2 mb-6">
+        <div className="flex items-center gap-2">
+          <button onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/dashboard"))} aria-label="Retour"
+            className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card"><ArrowLeft className="h-5 w-5" /></button>
+          <h1 className="font-display text-2xl font-extrabold">Mes produits</h1>
+        </div>
         <button onClick={() => setShowForm((v) => !v)} className="rounded-lg bg-hero px-4 py-2 text-sm font-semibold text-primary-foreground shadow-elegant">
           {showForm ? "Fermer" : "+ Créer un produit"}
         </button>
       </div>
 
+      <Link to="/commandes-vendeur" className="mb-4 flex items-center justify-center gap-2 rounded-lg border border-border bg-card/60 py-2.5 text-sm font-semibold">
+        <Truck className="h-4 w-4" /> Mes commandes à livrer
+      </Link>
       {showForm && (
         <form onSubmit={submit} className="mb-8 rounded-xl border border-border bg-card/60 p-5 grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2 grid grid-cols-2 gap-2">
+            {[["digital", "💾 Numérique", "Fichier à télécharger"], ["physical", "📦 Physique / Service", "Livraison au client"]].map(([v, l, d]) => (
+              <button type="button" key={v} onClick={() => setForm({ ...form, product_type: v })}
+                className={`rounded-lg border p-3 text-left ${form.product_type === v ? "border-primary bg-primary/10" : "border-border"}`}>
+                <div className="text-sm font-bold">{l}</div><div className="text-[11px] text-muted-foreground">{d}</div>
+              </button>
+            ))}
+          </div>
+          {form.product_type === "physical" && (
+            <p className="sm:col-span-2 text-[11px] text-muted-foreground">Frais de livraison ajoutés automatiquement au client : Niamey 1 000 FCFA · Régions 2 500 FCFA (reversés à vous).</p>
+          )}
           <input required placeholder="Titre" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm sm:col-span-2" />
           <textarea placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -203,6 +222,12 @@ function MyProductsPage() {
             </div>
           </div>
 
+          {Number(form.price) > 0 && (
+            <div className="sm:col-span-2 grid grid-cols-2 gap-2 text-sm">
+              <div className="rounded-lg bg-emerald-500/10 p-2"><div className="text-[11px] text-muted-foreground">Vous recevez (80 %)</div><div className="font-bold text-emerald-400">{Math.round(Number(form.price) * 0.8).toLocaleString("fr-FR")} FCFA</div></div>
+              <div className="rounded-lg bg-muted/30 p-2"><div className="text-[11px] text-muted-foreground">Commission ADS (20 %)</div><div className="font-bold">{Math.round(Number(form.price) * 0.2).toLocaleString("fr-FR")} FCFA</div></div>
+            </div>
+          )}
           <div className="sm:col-span-2">
             <label className="text-xs text-muted-foreground">Commission vente déléguée (%)</label>
             <input type="number" min="0" max="30" value={form.delegated_commission_pct} onChange={(e) => setForm({ ...form, delegated_commission_pct: e.target.value })}
@@ -237,6 +262,10 @@ function MyProductsPage() {
             </div>
           ))}
         </div>
+      )}
+      {!showForm && (
+        <button onClick={() => { setShowForm(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          className="mt-6 w-full rounded-lg bg-hero py-3 text-sm font-bold text-primary-foreground shadow-elegant">+ Publier un autre produit</button>
       )}
     </div>
   );

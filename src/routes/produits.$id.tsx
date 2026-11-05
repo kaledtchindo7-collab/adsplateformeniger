@@ -45,7 +45,7 @@ function ProductPage() {
   }, [id]);
 
   useEffect(() => {
-    supabase.from("products_publics").select("id,title,description,price,image_url,images,seller_id,sales_count,views_count,category").eq("id", id).maybeSingle()
+    supabase.from("products_publics").select("id,title,description,price,image_url,images,seller_id,sales_count,views_count,category,product_type").eq("id", id).maybeSingle()
       .then(({ data }) => { setP(data as Product | null); setImg((data as Product | null)?.image_url ?? null); });
     supabase.rpc("increment_product_view", { _id: id });
     loadSocial();

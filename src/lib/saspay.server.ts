@@ -79,14 +79,18 @@ export async function reconcileSaspayPayment(localId: string) {
 }
 
 /** Product purchase via SasPay: start a Softpay payment for a product. */
-export async function startProductSaspay(opts: { productId: string; phone: string; name?: string; buyerId?: string | null; email?: string }) {
+export type Delivery = { city: string; address: string; phone: string; notes?: string };
+export async function startProductSaspay(opts: { productId: string; phone: string; name?: string; buyerId?: string | null; email?: string; delivery?: Delivery | null }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: prod } = await supabaseAdmin.from("products").select("id,title,price,status,seller_id").eq("id", opts.productId).maybeSingle();
+  const { data: prod } = await supabaseAdmin.from("products").select("id,title,price,status,seller_id,product_type").eq("id", opts.productId).maybeSingle();
   if (!prod || prod.status !== "active") return { ok: false as const, error: "Produit indisponible" };
   if (opts.buyerId && prod.seller_id === opts.buyerId) return { ok: false as const, error: "Impossible d'acheter votre propre produit" };
-  const amount = Math.round(Number(prod.price));
+  const physical = prod.product_type === "physical";
+  if (physical && (!opts.delivery?.city || !opts.delivery.address || !opts.delivery.phone)) return { ok: false as const, error: "Détails de livraison requis" };
+  const deliveryFee = physical ? (opts.delivery!.city.trim().toLowerCase() === "niamey" ? 1000 : 2500) : 0;
+  const amount = Math.round(Number(prod.price)) + deliveryFee;
   const { data: row, error } = await supabaseAdmin.from("product_payments")
-    .insert({ product_id: prod.id, buyer_id: opts.buyerId ?? null, guest_name: opts.name ?? null, phone: `227${opts.phone}`, amount })
+    .insert({ product_id: prod.id, buyer_id: opts.buyerId ?? null, guest_name: opts.name ?? null, phone: `227${opts.phone}`, amount, delivery_fee: deliveryFee, delivery: physical ? opts.delivery : null })
     .select("id,idempotency_key,access_token").single();
   if (error || !row) return { ok: false as const, error: "Impossible de créer le paiement" };
   const [first, ...rest] = (opts.name || "Client ADS").trim().split(/\s+/);
@@ -95,7 +99,7 @@ export async function startProductSaspay(opts: { productId: string; phone: strin
     idempotencyKey: row.idempotency_key,
     body: JSON.stringify({
       amount: `${amount}.00`, currency: "XOF", country: "NE", network: "airtel_ne",
-      customer: { first_name: first || "Client", last_name: rest.join(" ") || "ADS", phone: `+227${opts.phone}`, email: opts.email },
+      customer: { first_name: first || "Client", last_name: rest.join(" ") || "ADS", phone: `+227${opts.phone}`, email: opts.email || `client${opts.phone}@ads-niger.com` },
       metadata: { ads_product_payment_id: row.id, product_id: prod.id },
     }),
   });

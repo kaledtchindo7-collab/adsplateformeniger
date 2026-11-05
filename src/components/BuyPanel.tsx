@@ -7,7 +7,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { startGuestProductPayment, startMemberProductPayment, checkProductPayment } from "@/lib/product-pay.functions";
 import { getProductDownload } from "@/lib/downloads.functions";
 
-interface P { id: string; title: string; price: number; seller_id: string }
+interface P { id: string; title: string; price: number; seller_id: string; product_type?: string | null }
+const CITIES = ["Niamey", "Zinder", "Maradi", "Tahoua", "Agadez", "Dosso", "Tillabéri", "Diffa"];
+export const deliveryFee = (city: string) => (city.trim().toLowerCase() === "niamey" ? 1000 : 2500);
 type Pending = { id: string; token: string };
 
 const key = (id: string) => `ads_pay_${id}`;
@@ -24,6 +26,21 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
   const [owned, setOwned] = useState(false);
   const timer = useRef<number | null>(null);
   const isSeller = user?.id === product.seller_id;
+  const physical = product.product_type === "physical";
+  const [city, setCity] = useState("Niamey");
+  const [address, setAddress] = useState("");
+  const [dPhone, setDPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const fee = physical ? deliveryFee(city) : 0;
+  const total = Number(product.price) + fee;
+  const fmt = (n: number) => n.toLocaleString("fr-FR");
+  function deliveryOk() {
+    if (!physical) return true;
+    if (address.trim().length < 3) { toast.error("Indiquez votre quartier / repère"); return false; }
+    if (dPhone.replace(/\D/g, "").length < 8) { toast.error("Téléphone de livraison invalide"); return false; }
+    return true;
+  }
+  const delivery = physical ? { city, address: address.trim(), phone: dPhone.trim(), notes: notes.trim() || undefined } : null;
 
   useEffect(() => { if (user) setMethod("wallet"); }, [user]);
   useEffect(() => {
@@ -61,9 +78,10 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
   }, [pending?.id]);
 
   async function payWallet() {
-    if (!confirm(`Payer ${Number(product.price).toLocaleString("fr-FR")} FCFA avec votre solde ADS ?`)) return;
+    if (!deliveryOk()) return;
+    if (!confirm(`Payer ${fmt(total)} FCFA avec votre solde ADS ?`)) return;
     setBusy(true);
-    const { data, error } = await supabase.rpc("record_sale", { _product_id: product.id });
+    const { data, error } = await supabase.rpc("record_sale", { _product_id: product.id, ...(delivery ? { _delivery: delivery } : {}) });
     setBusy(false);
     if (error) return toast.error(error.message);
     if ((data as { ok?: boolean })?.ok) { toast.success("Achat confirmé 🎉"); setOwned(true); onPaid?.(); }
@@ -72,11 +90,12 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
   async function payMomo() {
     if (!/^\d{8}$/.test(phone)) return toast.error("Numéro Airtel Niger à 8 chiffres");
     if (!user && name.trim().length < 2) return toast.error("Indiquez votre nom");
+    if (!deliveryOk()) return;
     setBusy(true);
     try {
       const r = user
-        ? await startMemberProductPayment({ data: { productId: product.id, phone } })
-        : await startGuestProductPayment({ data: { productId: product.id, phone, name: name.trim() } });
+        ? await startMemberProductPayment({ data: { productId: product.id, phone, delivery } })
+        : await startGuestProductPayment({ data: { productId: product.id, phone, name: name.trim(), delivery } });
       if (!r.ok) return toast.error(r.error);
       const p = { id: r.id, token: r.token, checkoutUrl: r.checkoutUrl ?? null };
       localStorage.setItem(key(product.id), JSON.stringify(p));
@@ -102,7 +121,13 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     return (
       <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3">
         <div className="font-bold text-emerald-500">✅ Produit acheté</div>
-        {status === "SUCCESS" && !fileUrl && !user ? (
+        {physical ? (
+          <div className="space-y-2 text-sm">
+            <p className="text-muted-foreground">🚚 Votre commande est enregistrée. Le vendeur va vous contacter pour la livraison.</p>
+            <a href={`https://wa.me/22787379715?text=${encodeURIComponent(`Bonjour, j'ai acheté « ${product.title} » sur ADS. Merci pour la livraison.`)}`} target="_blank" rel="noopener noreferrer"
+              className="block w-full rounded-lg bg-emerald-600 py-3 text-center font-bold text-primary-foreground">💬 Contacter sur WhatsApp</a>
+          </div>
+        ) : status === "SUCCESS" && !fileUrl && !user ? (
           <p className="text-sm text-muted-foreground">Le vendeur vous contactera pour la livraison.</p>
         ) : (
           <button onClick={download} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
@@ -132,6 +157,22 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
 
   return (
     <div className="rounded-xl border border-border p-4 space-y-3">
+      {physical && (
+        <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+          <div className="text-sm font-bold">🚚 Détails de livraison</div>
+          <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
+            {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} placeholder="Quartier et point de repère" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+          <input value={dPhone} onChange={(e) => setDPhone(e.target.value)} inputMode="tel" maxLength={20} placeholder="Téléphone pour le livreur" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder="Instructions (facultatif)" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm min-h-16" />
+          <div className="text-xs space-y-0.5 pt-1">
+            <div className="flex justify-between"><span>Produit</span><span>{fmt(Number(product.price))} FCFA</span></div>
+            <div className="flex justify-between"><span>Livraison ({city === "Niamey" ? "Niamey" : "Régions"})</span><span>{fmt(fee)} FCFA</span></div>
+            <div className="flex justify-between font-bold text-sm border-t border-border pt-1"><span>Total</span><span>{fmt(total)} FCFA</span></div>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <button onClick={() => setMethod("wallet")} className={`rounded-lg border p-3 text-xs font-bold flex flex-col items-center gap-1 ${method === "wallet" ? "border-primary bg-primary/10" : "border-border"}`}>
           <Wallet className="h-4 w-4" /> Solde ADS
@@ -144,7 +185,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
       {method === "wallet" ? (
         user ? (
           <button onClick={payWallet} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Payer avec mon solde
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Payer {fmt(total)} FCFA avec mon solde
           </button>
         ) : (
           <Link to="/auth" className="block w-full rounded-lg bg-primary py-3 text-center text-sm font-bold text-primary-foreground">Se connecter pour payer avec le solde</Link>
@@ -159,9 +200,9 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
             <input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" placeholder="Numéro Airtel" className="flex-1 bg-transparent py-2 pr-3 text-sm outline-none" />
           </div>
           <button onClick={payMomo} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Payer {Number(product.price).toLocaleString("fr-FR")} FCFA
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Payer {fmt(total)} FCFA
           </button>
-          {!user && <p className="text-[11px] text-muted-foreground">Sans compte : gardez cette page ouverte, le téléchargement apparaîtra après confirmation.</p>}
+          {!user && <p className="text-[11px] text-muted-foreground">Sans compte : gardez cette page ouverte, {physical ? "la confirmation apparaîtra après paiement." : "le téléchargement apparaîtra après confirmation."}</p>}
         </div>
       )}
     </div>

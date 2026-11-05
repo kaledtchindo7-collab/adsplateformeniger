@@ -71,6 +71,13 @@
       "when": 1793751015089,
       "tag": "0009_boutique_perso_commission20",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793841013061,
+      "tag": "0010_physical_products_delivery",
+      "breakpoints": true
     }
   ]
 }

@@ -21,6 +21,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
 import { Route as AuthenticatedCarteRouteImport } from './routes/_authenticated/carte'
+import { Route as AuthenticatedCommandesVendeurRouteImport } from './routes/_authenticated/commandes-vendeur'
 import { Route as AuthenticatedConnectRouteImport } from './routes/_authenticated/connect'
 import { Route as AuthenticatedCreateursRouteImport } from './routes/_authenticated/createurs'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -114,6 +115,12 @@ const AuthenticatedCarteRoute = AuthenticatedCarteRouteImport.update({
   path: '/carte',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCommandesVendeurRoute =
+  AuthenticatedCommandesVendeurRouteImport.update({
+    id: '/commandes-vendeur',
+    path: '/commandes-vendeur',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedConnectRoute = AuthenticatedConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
@@ -296,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/assistant': typeof AuthenticatedAssistantRoute
   '/carte': typeof AuthenticatedCarteRoute
+  '/commandes-vendeur': typeof AuthenticatedCommandesVendeurRoute
   '/connect': typeof AuthenticatedConnectRoute
   '/createurs': typeof AuthenticatedCreateursRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -340,6 +348,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/assistant': typeof AuthenticatedAssistantRoute
   '/carte': typeof AuthenticatedCarteRoute
+  '/commandes-vendeur': typeof AuthenticatedCommandesVendeurRoute
   '/connect': typeof AuthenticatedConnectRoute
   '/createurs': typeof AuthenticatedCreateursRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -387,6 +396,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRoute
   '/_authenticated/carte': typeof AuthenticatedCarteRoute
+  '/_authenticated/commandes-vendeur': typeof AuthenticatedCommandesVendeurRoute
   '/_authenticated/connect': typeof AuthenticatedConnectRoute
   '/_authenticated/createurs': typeof AuthenticatedCreateursRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/assistant'
     | '/carte'
+    | '/commandes-vendeur'
     | '/connect'
     | '/createurs'
     | '/dashboard'
@@ -478,6 +489,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/assistant'
     | '/carte'
+    | '/commandes-vendeur'
     | '/connect'
     | '/createurs'
     | '/dashboard'
@@ -524,6 +536,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/assistant'
     | '/_authenticated/carte'
+    | '/_authenticated/commandes-vendeur'
     | '/_authenticated/connect'
     | '/_authenticated/createurs'
     | '/_authenticated/dashboard'
@@ -657,6 +670,13 @@ declare module '@tanstack/react-router' {
       path: '/carte'
       fullPath: '/carte'
       preLoaderRoute: typeof AuthenticatedCarteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/commandes-vendeur': {
+      id: '/_authenticated/commandes-vendeur'
+      path: '/commandes-vendeur'
+      fullPath: '/commandes-vendeur'
+      preLoaderRoute: typeof AuthenticatedCommandesVendeurRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/connect': {
@@ -926,6 +946,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
   AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRoute
   AuthenticatedCarteRoute: typeof AuthenticatedCarteRoute
+  AuthenticatedCommandesVendeurRoute: typeof AuthenticatedCommandesVendeurRoute
   AuthenticatedConnectRoute: typeof AuthenticatedConnectRoute
   AuthenticatedCreateursRoute: typeof AuthenticatedCreateursRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
@@ -949,6 +970,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
   AuthenticatedAssistantRoute: AuthenticatedAssistantRoute,
   AuthenticatedCarteRoute: AuthenticatedCarteRoute,
+  AuthenticatedCommandesVendeurRoute: AuthenticatedCommandesVendeurRoute,
   AuthenticatedConnectRoute: AuthenticatedConnectRoute,
   AuthenticatedCreateursRoute: AuthenticatedCreateursRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,

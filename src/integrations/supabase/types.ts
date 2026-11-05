@@ -556,6 +556,8 @@ export type Database = {
           amount: number
           buyer_id: string
           created_at: string
+          delivery: Json | null
+          delivery_fee: number
           id: string
           order_number: string
           platform_share: number
@@ -570,6 +572,8 @@ export type Database = {
           amount: number
           buyer_id: string
           created_at?: string
+          delivery?: Json | null
+          delivery_fee?: number
           id?: string
           order_number?: string
           platform_share: number
@@ -584,6 +588,8 @@ export type Database = {
           amount?: number
           buyer_id?: string
           created_at?: string
+          delivery?: Json | null
+          delivery_fee?: number
           id?: string
           order_number?: string
           platform_share?: number
@@ -827,6 +833,8 @@ export type Database = {
           buyer_id: string | null
           checkout_url: string | null
           created_at: string
+          delivery: Json | null
+          delivery_fee: number
           guest_name: string | null
           id: string
           idempotency_key: string
@@ -844,6 +852,8 @@ export type Database = {
           buyer_id?: string | null
           checkout_url?: string | null
           created_at?: string
+          delivery?: Json | null
+          delivery_fee?: number
           guest_name?: string | null
           id?: string
           idempotency_key?: string
@@ -861,6 +871,8 @@ export type Database = {
           buyer_id?: string | null
           checkout_url?: string | null
           created_at?: string
+          delivery?: Json | null
+          delivery_fee?: number
           guest_name?: string | null
           id?: string
           idempotency_key?: string
@@ -1015,6 +1027,7 @@ export type Database = {
           image_url: string | null
           images: string[] | null
           price: number
+          product_type: string
           rejection_reason: string | null
           sales_count: number
           seller_id: string
@@ -1037,6 +1050,7 @@ export type Database = {
           image_url?: string | null
           images?: string[] | null
           price: number
+          product_type?: string
           rejection_reason?: string | null
           sales_count?: number
           seller_id: string
@@ -1059,6 +1073,7 @@ export type Database = {
           image_url?: string | null
           images?: string[] | null
           price?: number
+          product_type?: string
           rejection_reason?: string | null
           sales_count?: number
           seller_id?: string
@@ -1786,6 +1801,7 @@ export type Database = {
           image_url: string | null
           images: string[] | null
           price: number | null
+          product_type: string | null
           rejection_reason: string | null
           sales_count: number | null
           seller_id: string | null
@@ -1807,6 +1823,7 @@ export type Database = {
           image_url?: string | null
           images?: string[] | null
           price?: number | null
+          product_type?: string | null
           rejection_reason?: string | null
           sales_count?: number | null
           seller_id?: string | null
@@ -1828,6 +1845,7 @@ export type Database = {
           image_url?: string | null
           images?: string[] | null
           price?: number | null
+          product_type?: string | null
           rejection_reason?: string | null
           sales_count?: number | null
           seller_id?: string | null
@@ -1880,6 +1898,7 @@ export type Database = {
         Args: { _approve: boolean; _reason?: string; _user_id: string }
         Returns: Json
       }
+      delivery_fee_for: { Args: { _city: string }; Returns: number }
       demander_retrait: {
         Args: { p_montant: number; p_moyen: string; p_numero: string }
         Returns: Json
@@ -1930,7 +1949,7 @@ export type Database = {
       obtenir_mon_code: { Args: never; Returns: string }
       obtenir_mon_qr: { Args: never; Returns: string }
       record_sale: {
-        Args: { _product_id: string; _reseller_id?: string }
+        Args: { _delivery?: Json; _product_id: string; _reseller_id?: string }
         Returns: Json
       }
       reject_payment: {
