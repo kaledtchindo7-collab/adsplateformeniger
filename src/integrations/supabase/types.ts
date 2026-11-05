@@ -1256,6 +1256,50 @@ export type Database = {
         }
         Relationships: []
       }
+      push_envois_logs: {
+        Row: {
+          code_reponse: number | null
+          created_at: string
+          erreur_detail: string | null
+          id: string
+          message: string
+          notification_id: string | null
+          statut: string
+          titre: string
+          user_id: string | null
+        }
+        Insert: {
+          code_reponse?: number | null
+          created_at?: string
+          erreur_detail?: string | null
+          id?: string
+          message: string
+          notification_id?: string | null
+          statut: string
+          titre: string
+          user_id?: string | null
+        }
+        Update: {
+          code_reponse?: number | null
+          created_at?: string
+          erreur_detail?: string | null
+          id?: string
+          message?: string
+          notification_id?: string | null
+          statut?: string
+          titre?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_envois_logs_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qr_scans: {
         Row: {
           admin_id: string | null
@@ -1841,6 +1885,15 @@ export type Database = {
         Returns: Json
       }
       enregistrer_parrainage: { Args: { p_code: string }; Returns: boolean }
+      enregistrer_push_abonnement: {
+        Args: {
+          p_appareil?: string
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+        }
+        Returns: Json
+      }
       ensure_my_boutique: { Args: never; Returns: string }
       est_admin: { Args: never; Returns: boolean }
       has_role: {
@@ -1892,6 +1945,7 @@ export type Database = {
         Args: { _amount: number; _destination: string; _method: string }
         Returns: Json
       }
+      supprimer_push_abonnement: { Args: { p_endpoint: string }; Returns: Json }
       traiter_retrait: {
         Args: { p_decision: string; p_id: string; p_note?: string }
         Returns: Json
