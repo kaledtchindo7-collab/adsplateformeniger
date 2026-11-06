@@ -10,6 +10,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { BroadcastBanner } from "@/components/BroadcastBanner";
 import { StaggerGrid } from "@/components/motion";
+import { Button } from "@/components/ui/button";
+import { Plus, Settings } from "lucide-react";
 import { NotificationsBell } from "@/components/NotificationsBell";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -162,6 +164,7 @@ function Dashboard() {
       {/* CONTENU */}
       <div className="px-4 -mt-6 space-y-4">
         <BroadcastBanner />
+        <div className="grid gap-2 sm:grid-cols-2"><Button asChild className="h-12 bg-gold text-gold-foreground hover:bg-gold/90"><Link to="/produits"><Plus />Publier un autre produit</Link></Button><Button asChild variant="secondary" className="h-12"><Link to="/parametres"><Settings />Paramètres et notifications</Link></Button></div>
 
         {/* CARTE WALLET */}
         <div className="rounded-3xl bg-white p-5 shadow-2xl">

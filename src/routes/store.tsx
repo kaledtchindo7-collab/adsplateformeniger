@@ -2,6 +2,8 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 import { ArrowLeft, Eye, Link2, Star, Store as StoreIcon } from "lucide-react";
 
 export const Route = createFileRoute("/store")({
@@ -62,6 +64,7 @@ function StorePage() {
           </div>
           <button onClick={share} aria-label="Copier le lien" className="ml-auto rounded-lg bg-muted p-2"><Link2 className="h-4 w-4" /></button>
         </div>
+        <Button asChild className="mt-4 w-full sm:w-auto h-12 bg-gold text-gold-foreground hover:bg-gold/90"><Link to="/produits"><Plus />Publier un autre produit</Link></Button>
         {cats.length > 0 && (
           <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
             <button onClick={() => setCat(null)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${!cat ? "bg-primary text-primary-foreground" : "bg-muted"}`}>Tous</button>

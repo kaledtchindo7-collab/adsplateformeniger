@@ -1271,6 +1271,41 @@ export type Database = {
         }
         Relationships: []
       }
+      push_deliveries: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          delivery_token: string
+          notification_id: string
+          sent_count: number
+          status: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          delivery_token?: string
+          notification_id: string
+          sent_count?: number
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          delivery_token?: string
+          notification_id?: string
+          sent_count?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_deliveries_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: true
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_envois_logs: {
         Row: {
           code_reponse: number | null

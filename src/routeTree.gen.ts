@@ -31,6 +31,7 @@ import { Route as AuthenticatedEnAttenteRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFormationsRouteImport } from './routes/_authenticated/formations'
 import { Route as AuthenticatedLivraisonRouteImport } from './routes/_authenticated/livraison'
 import { Route as AuthenticatedMonetisationRouteImport } from './routes/_authenticated/monetisation'
+import { Route as AuthenticatedParametresRouteImport } from './routes/_authenticated/parametres'
 import { Route as AuthenticatedParrainageRouteImport } from './routes/_authenticated/parrainage'
 import { Route as AuthenticatedProduitsRouteImport } from './routes/_authenticated/produits'
 import { Route as AuthenticatedRetraitRouteImport } from './routes/_authenticated/retrait'
@@ -53,6 +54,7 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminValidationsRouteImport } from './routes/_authenticated/admin/validations'
 import { Route as AuthenticatedAdminWithdrawalsRouteImport } from './routes/_authenticated/admin/withdrawals'
 import { Route as AuthenticatedCoursIdRouteImport } from './routes/_authenticated/cours.$id'
+import { Route as ApiPublicNotificationsPushRouteImport } from './routes/api/public/notifications/push'
 import { Route as ApiPublicWebhooksSaspayRouteImport } from './routes/api/public/webhooks/saspay'
 
 const IndexRoute = IndexRouteImport.update({
@@ -167,6 +169,11 @@ const AuthenticatedMonetisationRoute =
     path: '/monetisation',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedParametresRoute = AuthenticatedParametresRouteImport.update({
+  id: '/parametres',
+  path: '/parametres',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedParrainageRoute = AuthenticatedParrainageRouteImport.update({
   id: '/parrainage',
   path: '/parrainage',
@@ -285,6 +292,12 @@ const AuthenticatedCoursIdRoute = AuthenticatedCoursIdRouteImport.update({
   path: '/cours/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicNotificationsPushRoute =
+  ApiPublicNotificationsPushRouteImport.update({
+    id: '/api/public/notifications/push',
+    path: '/api/public/notifications/push',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebhooksSaspayRoute = ApiPublicWebhooksSaspayRouteImport.update({
   id: '/api/public/webhooks/saspay',
   path: '/api/public/webhooks/saspay',
@@ -313,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/formations': typeof AuthenticatedFormationsRoute
   '/livraison': typeof AuthenticatedLivraisonRoute
   '/monetisation': typeof AuthenticatedMonetisationRoute
+  '/parametres': typeof AuthenticatedParametresRoute
   '/parrainage': typeof AuthenticatedParrainageRoute
   '/produits': typeof AuthenticatedProduitsRoute
   '/retrait': typeof AuthenticatedRetraitRoute
@@ -335,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
   '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
 }
 export interface FileRoutesByTo {
@@ -358,6 +373,7 @@ export interface FileRoutesByTo {
   '/formations': typeof AuthenticatedFormationsRoute
   '/livraison': typeof AuthenticatedLivraisonRoute
   '/monetisation': typeof AuthenticatedMonetisationRoute
+  '/parametres': typeof AuthenticatedParametresRoute
   '/parrainage': typeof AuthenticatedParrainageRoute
   '/produits': typeof AuthenticatedProduitsRoute
   '/retrait': typeof AuthenticatedRetraitRoute
@@ -380,6 +396,7 @@ export interface FileRoutesByTo {
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
   '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
 }
 export interface FileRoutesById {
@@ -406,6 +423,7 @@ export interface FileRoutesById {
   '/_authenticated/formations': typeof AuthenticatedFormationsRoute
   '/_authenticated/livraison': typeof AuthenticatedLivraisonRoute
   '/_authenticated/monetisation': typeof AuthenticatedMonetisationRoute
+  '/_authenticated/parametres': typeof AuthenticatedParametresRoute
   '/_authenticated/parrainage': typeof AuthenticatedParrainageRoute
   '/_authenticated/produits': typeof AuthenticatedProduitsRoute
   '/_authenticated/retrait': typeof AuthenticatedRetraitRoute
@@ -428,6 +446,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/_authenticated/cours/$id': typeof AuthenticatedCoursIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
   '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
 }
 export interface FileRouteTypes {
@@ -454,6 +473,7 @@ export interface FileRouteTypes {
     | '/formations'
     | '/livraison'
     | '/monetisation'
+    | '/parametres'
     | '/parrainage'
     | '/produits'
     | '/retrait'
@@ -476,6 +496,7 @@ export interface FileRouteTypes {
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/admin/'
+    | '/api/public/notifications/push'
     | '/api/public/webhooks/saspay'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -499,6 +520,7 @@ export interface FileRouteTypes {
     | '/formations'
     | '/livraison'
     | '/monetisation'
+    | '/parametres'
     | '/parrainage'
     | '/produits'
     | '/retrait'
@@ -521,6 +543,7 @@ export interface FileRouteTypes {
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/admin'
+    | '/api/public/notifications/push'
     | '/api/public/webhooks/saspay'
   id:
     | '__root__'
@@ -546,6 +569,7 @@ export interface FileRouteTypes {
     | '/_authenticated/formations'
     | '/_authenticated/livraison'
     | '/_authenticated/monetisation'
+    | '/_authenticated/parametres'
     | '/_authenticated/parrainage'
     | '/_authenticated/produits'
     | '/_authenticated/retrait'
@@ -568,6 +592,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/withdrawals'
     | '/_authenticated/cours/$id'
     | '/_authenticated/admin/'
+    | '/api/public/notifications/push'
     | '/api/public/webhooks/saspay'
   fileRoutesById: FileRoutesById
 }
@@ -583,6 +608,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ProduitsIdRoute: typeof ProduitsIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicNotificationsPushRoute: typeof ApiPublicNotificationsPushRoute
   ApiPublicWebhooksSaspayRoute: typeof ApiPublicWebhooksSaspayRoute
 }
 
@@ -742,6 +768,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMonetisationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/parametres': {
+      id: '/_authenticated/parametres'
+      path: '/parametres'
+      fullPath: '/parametres'
+      preLoaderRoute: typeof AuthenticatedParametresRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/parrainage': {
       id: '/_authenticated/parrainage'
       path: '/parrainage'
@@ -896,6 +929,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/notifications/push': {
+      id: '/api/public/notifications/push'
+      path: '/api/public/notifications/push'
+      fullPath: '/api/public/notifications/push'
+      preLoaderRoute: typeof ApiPublicNotificationsPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/saspay': {
       id: '/api/public/webhooks/saspay'
       path: '/api/public/webhooks/saspay'
@@ -956,6 +996,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFormationsRoute: typeof AuthenticatedFormationsRoute
   AuthenticatedLivraisonRoute: typeof AuthenticatedLivraisonRoute
   AuthenticatedMonetisationRoute: typeof AuthenticatedMonetisationRoute
+  AuthenticatedParametresRoute: typeof AuthenticatedParametresRoute
   AuthenticatedParrainageRoute: typeof AuthenticatedParrainageRoute
   AuthenticatedProduitsRoute: typeof AuthenticatedProduitsRoute
   AuthenticatedRetraitRoute: typeof AuthenticatedRetraitRoute
@@ -980,6 +1021,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFormationsRoute: AuthenticatedFormationsRoute,
   AuthenticatedLivraisonRoute: AuthenticatedLivraisonRoute,
   AuthenticatedMonetisationRoute: AuthenticatedMonetisationRoute,
+  AuthenticatedParametresRoute: AuthenticatedParametresRoute,
   AuthenticatedParrainageRoute: AuthenticatedParrainageRoute,
   AuthenticatedProduitsRoute: AuthenticatedProduitsRoute,
   AuthenticatedRetraitRoute: AuthenticatedRetraitRoute,
@@ -1006,6 +1048,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ProduitsIdRoute: ProduitsIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicNotificationsPushRoute: ApiPublicNotificationsPushRoute,
   ApiPublicWebhooksSaspayRoute: ApiPublicWebhooksSaspayRoute,
 }
 export const routeTree = rootRouteImport

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ArrowLeft, Eye, Loader2, Star, BadgeCheck } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { ProductShare } from "@/components/ProductShare";
 import { BuyPanel } from "@/components/BuyPanel";
 
 export const Route = createFileRoute("/produits/$id")({
@@ -112,6 +113,7 @@ function ProductPage() {
             </div>
             <div className="mt-3 text-3xl font-extrabold text-primary">{Number(p.price).toLocaleString("fr-FR")} FCFA</div>
             <p className="mt-4 text-sm text-muted-foreground whitespace-pre-line">{p.description}</p>
+            <div className="mt-4"><ProductShare id={p.id} title={p.title} price={p.price} /></div>
             <div className="mt-6"><BuyPanel product={p} onPaid={loadSocial} /></div>
           </div>
         </div>

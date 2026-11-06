@@ -3,9 +3,15 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
-import { ArrowLeft, ChevronLeft, ChevronRight, X, Truck } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, X, Truck, Plus, Upload, Loader2, Settings } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { ProductShare } from "@/components/ProductShare";
+import { validateDigitalFile } from "@/lib/product-files";
+import { attachDigitalFile } from "@/lib/product-upload.functions";
 
 export const Route = createFileRoute("/_authenticated/produits")({
+  head: () => ({ meta: [{ title: "Mes produits — ADS Niger" }, { name: "description", content: "Publiez et partagez vos produits physiques et numériques sur ADS Niger." }, { property: "og:title", content: "Mes produits — ADS Niger" }, { property: "og:description", content: "Gestion des produits et fichiers numériques ADS." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: MyProductsPage,
 });
 
@@ -28,7 +34,8 @@ async function compressImage(file: File): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Compression indisponible");
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
   return new Promise((resolve, reject) =>
@@ -45,6 +52,7 @@ function MyProductsPage() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [digitalFile, setDigitalFile] = useState<File | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -107,46 +115,51 @@ function MyProductsPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user) return;
-    if (!form.title || !form.price) return toast.error("Champs requis");
+    if (!user || saving || uploading) return;
+    if (!form.title.trim() || !Number.isFinite(Number(form.price)) || Number(form.price) <= 0) return toast.error("Titre et prix positif requis");
+    if (form.product_type === "digital" && !digitalFile) return toast.error("Importez le fichier numérique depuis votre téléphone");
+    if (digitalFile && form.product_type === "digital") { const error = validateDigitalFile(digitalFile); if (error) return toast.error(error); }
     setSaving(true);
-    const { data: bid, error: be } = await supabase.rpc("ensure_my_boutique");
-    if (be) { setSaving(false); return toast.error(be.message); }
-    const { error } = await supabase.from("products").insert({
-      seller_id: user.id,
-      boutique_id: bid as string,
-      category: form.category,
-      title: form.title,
-      description: form.description,
-      price: Number(form.price),
-      image_url: photos[0] ?? null,
-      images: photos,
-      delegated_commission_pct: Number(form.delegated_commission_pct) || 10,
-      status: "pending",
-      product_type: form.product_type,
-    });
-    setSaving(false);
-    if (error) return toast.error(error.message);
-    toast.success("Produit publié dans votre boutique");
-    setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
-    setPhotos([]);
-    setShowForm(false);
-    load();
+    let uploadedPath: string | null = null;
+    let newProductId: string | null = null;
+    try {
+      if (form.product_type === "digital" && digitalFile) {
+        uploadedPath = `${user.id}/${crypto.randomUUID()}.${digitalFile.name.split(".").pop()?.toLowerCase()}`;
+        const { error } = await supabase.storage.from("product-files").upload(uploadedPath, digitalFile, { contentType: digitalFile.type || "application/octet-stream" });
+        if (error) throw error;
+      }
+      const { data: bid, error: be } = await supabase.rpc("ensure_my_boutique");
+      if (be || !bid) throw be ?? new Error("Boutique indisponible");
+      const { data: created, error } = await supabase.from("products").insert({
+        seller_id: user.id, boutique_id: bid, category: form.category, title: form.title.trim(),
+        description: form.description, price: Number(form.price), image_url: photos[0] ?? null, images: photos,
+        delegated_commission_pct: Number(form.delegated_commission_pct) || 10, status: "pending", product_type: form.product_type,
+      }).select("id").single();
+      if (error || !created) throw error ?? new Error("Publication impossible");
+      newProductId = created.id;
+      if (uploadedPath) await attachDigitalFile({ data: { productId: created.id, path: uploadedPath } });
+      toast.success("Produit envoyé pour validation");
+      setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
+      setPhotos([]); setDigitalFile(null); setShowForm(false); await load();
+    } catch (error) {
+      if (newProductId) await supabase.from("products").delete().eq("id", newProductId).eq("seller_id", user.id);
+      if (uploadedPath) await supabase.storage.from("product-files").remove([uploadedPath]);
+      toast.error(error instanceof Error ? error.message : "Publication impossible, réessayez");
+    } finally { setSaving(false); }
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between gap-2 mb-6">
+    <div className="max-w-5xl mx-auto px-4 py-8 pb-28">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <button onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/dashboard"))} aria-label="Retour"
             className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="font-display text-2xl font-extrabold">Mes produits</h1>
         </div>
-        <button onClick={() => setShowForm((v) => !v)} className="rounded-lg bg-hero px-4 py-2 text-sm font-semibold text-primary-foreground shadow-elegant">
-          {showForm ? "Fermer" : "+ Créer un produit"}
-        </button>
+        <Button type="button" disabled={saving} onClick={() => setShowForm((v) => !v)} className="w-full sm:w-auto bg-gold text-gold-foreground hover:bg-gold/90 h-12 whitespace-normal"><Plus />{showForm ? "Fermer le formulaire" : "Publier un autre produit"}</Button>
       </div>
 
+      <Button asChild variant="outline" className="mb-4"><Link to="/parametres"><Settings />Paramètres et notifications</Link></Button>
       <Link to="/commandes-vendeur" className="mb-4 flex items-center justify-center gap-2 rounded-lg border border-border bg-card/60 py-2.5 text-sm font-semibold">
         <Truck className="h-4 w-4" /> Mes commandes à livrer
       </Link>
@@ -160,6 +173,12 @@ function MyProductsPage() {
               </button>
             ))}
           </div>
+          {form.product_type === "digital" && <div className="sm:col-span-2 border border-input rounded-lg p-4 space-y-2">
+            <label htmlFor="digital-file" className="flex items-center gap-2 font-semibold text-sm"><Upload className="h-4 w-4" />Fichier numérique</label>
+            <input id="digital-file" aria-label="Importer le fichier numérique" type="file" accept=".pdf,.epub,.zip,.mp3,.mp4,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" disabled={saving} className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-secondary-foreground" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; const error = validateDigitalFile(file); if (error) { toast.error(error); e.target.value = ""; return; } setDigitalFile(file); }} />
+            {digitalFile && <p className="text-xs text-success break-all">{digitalFile.name} · {(digitalFile.size / 1024 / 1024).toFixed(1)} Mo</p>}
+            <p className="text-xs text-muted-foreground">PDF, EPUB, ZIP, audio, vidéo ou Office · 100 Mo maximum</p>
+          </div>}
           {form.product_type === "physical" && (
             <p className="sm:col-span-2 text-[11px] text-muted-foreground">Frais de livraison ajoutés automatiquement au client : Niamey 1 000 FCFA · Régions 2 500 FCFA (reversés à vous).</p>
           )}
@@ -233,10 +252,10 @@ function MyProductsPage() {
             <input type="number" min="0" max="30" value={form.delegated_commission_pct} onChange={(e) => setForm({ ...form, delegated_commission_pct: e.target.value })}
               className="mt-1 w-32 rounded-md border border-input bg-background px-3 py-2 text-sm" />
           </div>
-          <button disabled={uploading || saving} className="rounded-lg bg-hero px-5 py-2.5 text-sm font-bold text-primary-foreground sm:col-span-2 disabled:opacity-60 inline-flex items-center justify-center gap-2">
+          <Button disabled={uploading || saving} className="rounded-lg bg-hero px-5 py-2.5 text-sm font-bold text-primary-foreground sm:col-span-2 disabled:opacity-60 inline-flex items-center justify-center gap-2">
             {saving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
             {saving ? "Publication..." : "Publier"}
-          </button>
+          </Button>
         </form>
       )}
 
@@ -247,25 +266,24 @@ function MyProductsPage() {
       ) : (
         <div className="grid gap-3">
           {products.map((p) => (
-            <div key={p.id} className="flex items-center gap-4 rounded-xl border border-border bg-card/60 p-3">
+            <div key={p.id} className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card/60 p-3">
               <div className="h-16 w-16 rounded-lg bg-muted/40 grid place-items-center overflow-hidden shrink-0">
                 {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <span>📦</span>}
               </div>
-              <div className="flex-1">
-                <div className="font-medium">{p.title}</div>
+              <div className="flex-1 min-w-0">
+                <div className="font-medium break-words">{p.title}</div>
                 <div className="text-xs text-muted-foreground">
                   {Number(p.price).toLocaleString("fr-FR")} FCFA · {p.sales_count} ventes
                   {p.images && p.images.length > 1 ? ` · ${p.images.length} photos` : ""}
                 </div>
               </div>
-              <StatusBadge status={p.status} />
+              <div className="flex flex-col items-end gap-2"><StatusBadge status={p.status} /><ProductShare id={p.id} title={p.title} price={p.price} /></div>
             </div>
           ))}
         </div>
       )}
       {!showForm && (
-        <button onClick={() => { setShowForm(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-          className="mt-6 w-full rounded-lg bg-hero py-3 text-sm font-bold text-primary-foreground shadow-elegant">+ Publier un autre produit</button>
+        <div className="sticky bottom-3 mt-6 z-20"><Button onClick={() => { setShowForm(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="h-12 w-full bg-gold text-gold-foreground hover:bg-gold/90 shadow-elegant"><Plus />Publier un autre produit</Button></div>
       )}
     </div>
   );

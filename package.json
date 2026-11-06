@@ -14,6 +14,7 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.2",
     "@ai-sdk/react": "^4.0.5",
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/mcp-js": "^3.0.4",
     "@radix-ui/react-accordion": "^1.2.12",

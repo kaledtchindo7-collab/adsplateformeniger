@@ -23,5 +23,11 @@ export const getProductDownload = createServerFn({ method: "POST" })
     }
     if (!allowed) return { ok: false as const, error: "Achetez ce produit pour le télécharger" };
     if (!p.file_url) return { ok: false as const, error: "Fichier bientôt disponible. Contactez le vendeur." };
+    if (p.file_url.startsWith("product-files/")) {
+      const path = p.file_url.slice("product-files/".length);
+      const { data: signed, error } = await supabaseAdmin.storage.from("product-files").createSignedUrl(path, 120, { download: true });
+      if (error || !signed) return { ok: false as const, error: "Téléchargement indisponible, réessayez" };
+      return { ok: true as const, url: signed.signedUrl };
+    }
     return { ok: true as const, url: p.file_url };
   });
