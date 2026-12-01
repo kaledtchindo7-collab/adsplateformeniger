@@ -85,6 +85,13 @@
       "when": 1793926409231,
       "tag": "0011_private_product_files_push_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796087404664,
+      "tag": "0012_validated_referral_reward_and_member_boutiques",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
-# Products and notifications
-- [ ] Make publish access visible on products, Store and dashboard.
-- [ ] Import private digital files from the phone and secure paid downloads.
-- [ ] Add individual product sharing.
-- [ ] Add push subscription settings and automatic delivery for existing notification events.
-- [ ] Verify mobile flows, tests and save changes.
+# Corrections ADS
+- [ ] Débloquer les notifications et vérifier leur réception.
+- [ ] Créditer une seule fois 500 FCFA au parrain lors de la validation du filleul.
+- [ ] Corriger l’import privé des produits numériques et vérifier le téléchargement autorisé.
+- [ ] Fournir une boutique publique par slug pour chaque utilisateur.
+- [ ] Tester les parcours concernés et enregistrer les modifications.

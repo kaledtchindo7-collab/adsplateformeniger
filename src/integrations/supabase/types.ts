@@ -1948,6 +1948,7 @@ export type Database = {
         }
         Returns: Json
       }
+      ensure_member_boutique: { Args: { _user_id: string }; Returns: string }
       ensure_my_boutique: { Args: never; Returns: string }
       est_admin: { Args: never; Returns: boolean }
       has_role: {
