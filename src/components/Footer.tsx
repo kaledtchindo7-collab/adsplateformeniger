@@ -20,8 +20,7 @@ export function Footer() {
             </div>
           </div>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-primary-foreground/70">
-            La plateforme africaine qui transforme votre téléphone en source de revenus. Vendez, parrainez,
-            apprenez, transférez — chaque action rapporte.
+            Les boutiques, les produits et les créations des membres ADS Niger. Un espace pour les commerçants et les entrepreneurs.
           </p>
         </div>
 
@@ -32,16 +31,9 @@ export function Footer() {
           <ul className="space-y-2.5 text-sm text-primary-foreground/75">
             <li><Link to="/" className="hover:text-gold">Accueil</Link></li>
             <li><Link to="/evenements" className="hover:text-gold">Événements</Link></li>
-            <li>
-              <a href="https://pay.yelen.co/pay/NJYJ-4SP7" target="_blank" rel="noreferrer" className="hover:text-gold">
-                Inscription Classique
-              </a>
-            </li>
-            <li>
-              <a href="https://pay.yelen.co/pay/V5ZV-9DDU" target="_blank" rel="noreferrer" className="hover:text-gold">
-                Inscription VIP 👑
-              </a>
-            </li>
+            <li><Link to="/store" className="hover:text-gold">Les boutiques</Link></li>
+            <li><Link to="/ma-boutique" className="hover:text-gold">Ma Boutique</Link></li>
+            <li><Link to="/auth" className="hover:text-gold">Créer un compte</Link></li>
           </ul>
         </div>
 

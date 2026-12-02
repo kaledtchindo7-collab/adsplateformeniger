@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
-import { ArrowLeft, ChevronLeft, ChevronRight, X, Truck, Plus, Upload, Loader2, Settings } from "lucide-react";
+import { Store, ArrowLeft, ChevronLeft, ChevronRight, X, Truck, Plus, Upload, Loader2, Settings } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ProductShare } from "@/components/ProductShare";
@@ -57,7 +57,7 @@ function MyProductsPage() {
   const load = useCallback(async () => {
     if (!user) return;
     const [{ data: b }, { data: p }] = await Promise.all([
-      supabase.from("boutiques").select("id,name").eq("active", true).order("sort_order"),
+      supabase.from("boutiques").select("id,name").eq("owner_id", user.id).order("sort_order"),
       supabase.from("products").select("id,title,price,status,boutique_id,sales_count,image_url,images").eq("seller_id", user.id).order("created_at", { ascending: false }),
     ]);
     setBoutiques((b ?? []) as Boutique[]);
@@ -138,7 +138,7 @@ function MyProductsPage() {
       if (error || !created) throw error ?? new Error("Publication impossible");
       newProductId = created.id;
       if (uploadedPath) await attachDigitalFile({ data: { productId: created.id, path: uploadedPath } });
-      toast.success("Produit envoyé pour validation");
+      toast.success("Produit publié dans votre boutique");
       setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
       setPhotos([]); setDigitalFile(null); setShowForm(false); await load();
     } catch (error) {
@@ -159,6 +159,7 @@ function MyProductsPage() {
         <Button type="button" disabled={saving} onClick={() => setShowForm((v) => !v)} className="w-full sm:w-auto bg-gold text-gold-foreground hover:bg-gold/90 h-12 whitespace-normal"><Plus />{showForm ? "Fermer le formulaire" : "Publier un autre produit"}</Button>
       </div>
 
+      <Button asChild variant="outline" className="mb-4 mr-3"><Link to="/ma-boutique"><Store />Ma Boutique</Link></Button>
       <Button asChild variant="outline" className="mb-4"><Link to="/parametres"><Settings />Paramètres et notifications</Link></Button>
       <Link to="/commandes-vendeur" className="mb-4 flex items-center justify-center gap-2 rounded-lg border border-border bg-card/60 py-2.5 text-sm font-semibold">
         <Truck className="h-4 w-4" /> Mes commandes à livrer

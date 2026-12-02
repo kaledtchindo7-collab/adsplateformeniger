@@ -204,3 +204,33 @@
   background-size: 200% 100%;
   animation: shimmer 2.5s linear infinite;
 }
+
+/* Public commerce surfaces keep the ADS night/orange/mint identity. */
+.ads-surface {
+  --background: oklch(0.17 0.031 265);
+  --foreground: oklch(0.97 0.004 90);
+  --card: oklch(0.215 0.027 265);
+  --card-foreground: var(--foreground);
+  --primary: oklch(0.704 0.192 39.2);
+  --primary-foreground: oklch(0.17 0.031 265);
+  --secondary: oklch(0.28 0.045 180);
+  --secondary-foreground: oklch(0.9 0.10 175);
+  --muted: oklch(0.25 0.025 265);
+  --muted-foreground: oklch(0.77 0.018 265);
+  --success: oklch(0.78 0.147 174);
+  --accent: oklch(0.28 0.031 265);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.36 0.025 265);
+  --input: var(--border);
+  --ring: var(--primary);
+}
+.ads-home-hero { background-color: var(--background); }
+.ads-hero-brand { opacity: 0.13; }
+.ads-surface h1, .ads-surface h2, .ads-surface h3 { letter-spacing: 0; }
+@media (min-width: 768px) {
+  .ads-hero-brand { width: 52%; opacity: 0.52; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

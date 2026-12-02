@@ -28,27 +28,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0c1430" },
-      { title: "ADS — Apprendre · Entreprendre · Gagner · Réussir" },
-      {
-        name: "description",
-        content:
-          "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés.",
-      },
-      { name: "author", content: "ADS Platform" },
+      { name: "theme-color", content: "#0A0F1E" },
+      { title: "ADS Niger" },
+      { name: "description", content: "Boutiques, commerce et créations numériques sur ADS Niger." },
       { property: "og:type", content: "website" },
-      { property: "og:title", content: "ADS — Apprendre · Entreprendre · Gagner · Réussir" },
-      {
-        property: "og:description",
-        content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés.",
-      },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "ADS — Apprendre · Entreprendre · Gagner · Réussir" },
-      { name: "description", content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés." },
-      { property: "og:description", content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés." },
-      { name: "twitter:description", content: "Transformez votre téléphone en source de revenus. Vendez, parrainez, apprenez, transférez sur la plateforme ADS. +50 000 utilisateurs, +250M FCFA gagnés." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/bPgtAPbCc5UoYXrmD0CRqR2l9c42/social-images/social-1783594360393-1000174622.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/bPgtAPbCc5UoYXrmD0CRqR2l9c42/social-images/social-1783594360393-1000174622.webp" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

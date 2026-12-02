@@ -30,6 +30,7 @@ import { Route as AuthenticatedEmailRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedEnAttenteRouteImport } from './routes/_authenticated/en-attente'
 import { Route as AuthenticatedFormationsRouteImport } from './routes/_authenticated/formations'
 import { Route as AuthenticatedLivraisonRouteImport } from './routes/_authenticated/livraison'
+import { Route as AuthenticatedMaBoutiqueRouteImport } from './routes/_authenticated/ma-boutique'
 import { Route as AuthenticatedMonetisationRouteImport } from './routes/_authenticated/monetisation'
 import { Route as AuthenticatedParametresRouteImport } from './routes/_authenticated/parametres'
 import { Route as AuthenticatedParrainageRouteImport } from './routes/_authenticated/parrainage'
@@ -39,6 +40,7 @@ import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSuiviRouteImport } from './routes/_authenticated/suivi'
 import { Route as AuthenticatedTransfertRouteImport } from './routes/_authenticated/transfert'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
+import { Route as BoutiqueSlugRouteImport } from './routes/boutique.$slug'
 import { Route as ProduitsIdRouteImport } from './routes/produits.$id'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -163,6 +165,11 @@ const AuthenticatedLivraisonRoute = AuthenticatedLivraisonRouteImport.update({
   path: '/livraison',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMaBoutiqueRoute = AuthenticatedMaBoutiqueRouteImport.update({
+  id: '/ma-boutique',
+  path: '/ma-boutique',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMonetisationRoute =
   AuthenticatedMonetisationRouteImport.update({
     id: '/monetisation',
@@ -208,6 +215,11 @@ const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const BoutiqueSlugRoute = BoutiqueSlugRouteImport.update({
+  id: '/boutique/$slug',
+  path: '/boutique/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ProduitsIdRoute = ProduitsIdRouteImport.update({
   id: '/produits/$id',
@@ -325,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/en-attente': typeof AuthenticatedEnAttenteRoute
   '/formations': typeof AuthenticatedFormationsRoute
   '/livraison': typeof AuthenticatedLivraisonRoute
+  '/ma-boutique': typeof AuthenticatedMaBoutiqueRoute
   '/monetisation': typeof AuthenticatedMonetisationRoute
   '/parametres': typeof AuthenticatedParametresRoute
   '/parrainage': typeof AuthenticatedParrainageRoute
@@ -334,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/suivi': typeof AuthenticatedSuiviRoute
   '/transfert': typeof AuthenticatedTransfertRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/boutique/$slug': typeof BoutiqueSlugRoute
   '/produits/$id': typeof ProduitsIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -372,6 +386,7 @@ export interface FileRoutesByTo {
   '/en-attente': typeof AuthenticatedEnAttenteRoute
   '/formations': typeof AuthenticatedFormationsRoute
   '/livraison': typeof AuthenticatedLivraisonRoute
+  '/ma-boutique': typeof AuthenticatedMaBoutiqueRoute
   '/monetisation': typeof AuthenticatedMonetisationRoute
   '/parametres': typeof AuthenticatedParametresRoute
   '/parrainage': typeof AuthenticatedParrainageRoute
@@ -381,6 +396,7 @@ export interface FileRoutesByTo {
   '/suivi': typeof AuthenticatedSuiviRoute
   '/transfert': typeof AuthenticatedTransfertRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/boutique/$slug': typeof BoutiqueSlugRoute
   '/produits/$id': typeof ProduitsIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -422,6 +438,7 @@ export interface FileRoutesById {
   '/_authenticated/en-attente': typeof AuthenticatedEnAttenteRoute
   '/_authenticated/formations': typeof AuthenticatedFormationsRoute
   '/_authenticated/livraison': typeof AuthenticatedLivraisonRoute
+  '/_authenticated/ma-boutique': typeof AuthenticatedMaBoutiqueRoute
   '/_authenticated/monetisation': typeof AuthenticatedMonetisationRoute
   '/_authenticated/parametres': typeof AuthenticatedParametresRoute
   '/_authenticated/parrainage': typeof AuthenticatedParrainageRoute
@@ -431,6 +448,7 @@ export interface FileRoutesById {
   '/_authenticated/suivi': typeof AuthenticatedSuiviRoute
   '/_authenticated/transfert': typeof AuthenticatedTransfertRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
+  '/boutique/$slug': typeof BoutiqueSlugRoute
   '/produits/$id': typeof ProduitsIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -472,6 +490,7 @@ export interface FileRouteTypes {
     | '/en-attente'
     | '/formations'
     | '/livraison'
+    | '/ma-boutique'
     | '/monetisation'
     | '/parametres'
     | '/parrainage'
@@ -481,6 +500,7 @@ export interface FileRouteTypes {
     | '/suivi'
     | '/transfert'
     | '/wallet'
+    | '/boutique/$slug'
     | '/produits/$id'
     | '/.lovable/oauth/consent'
     | '/admin/audit'
@@ -519,6 +539,7 @@ export interface FileRouteTypes {
     | '/en-attente'
     | '/formations'
     | '/livraison'
+    | '/ma-boutique'
     | '/monetisation'
     | '/parametres'
     | '/parrainage'
@@ -528,6 +549,7 @@ export interface FileRouteTypes {
     | '/suivi'
     | '/transfert'
     | '/wallet'
+    | '/boutique/$slug'
     | '/produits/$id'
     | '/.lovable/oauth/consent'
     | '/admin/audit'
@@ -568,6 +590,7 @@ export interface FileRouteTypes {
     | '/_authenticated/en-attente'
     | '/_authenticated/formations'
     | '/_authenticated/livraison'
+    | '/_authenticated/ma-boutique'
     | '/_authenticated/monetisation'
     | '/_authenticated/parametres'
     | '/_authenticated/parrainage'
@@ -577,6 +600,7 @@ export interface FileRouteTypes {
     | '/_authenticated/suivi'
     | '/_authenticated/transfert'
     | '/_authenticated/wallet'
+    | '/boutique/$slug'
     | '/produits/$id'
     | '/.lovable/oauth/consent'
     | '/_authenticated/admin/audit'
@@ -606,6 +630,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoreRoute: typeof StoreRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  BoutiqueSlugRoute: typeof BoutiqueSlugRoute
   ProduitsIdRoute: typeof ProduitsIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicNotificationsPushRoute: typeof ApiPublicNotificationsPushRoute
@@ -761,6 +786,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLivraisonRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/ma-boutique': {
+      id: '/_authenticated/ma-boutique'
+      path: '/ma-boutique'
+      fullPath: '/ma-boutique'
+      preLoaderRoute: typeof AuthenticatedMaBoutiqueRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/monetisation': {
       id: '/_authenticated/monetisation'
       path: '/monetisation'
@@ -823,6 +855,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/wallet'
       preLoaderRoute: typeof AuthenticatedWalletRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/boutique/$slug': {
+      id: '/boutique/$slug'
+      path: '/boutique/$slug'
+      fullPath: '/boutique/$slug'
+      preLoaderRoute: typeof BoutiqueSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/produits/$id': {
       id: '/produits/$id'
@@ -995,6 +1034,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEnAttenteRoute: typeof AuthenticatedEnAttenteRoute
   AuthenticatedFormationsRoute: typeof AuthenticatedFormationsRoute
   AuthenticatedLivraisonRoute: typeof AuthenticatedLivraisonRoute
+  AuthenticatedMaBoutiqueRoute: typeof AuthenticatedMaBoutiqueRoute
   AuthenticatedMonetisationRoute: typeof AuthenticatedMonetisationRoute
   AuthenticatedParametresRoute: typeof AuthenticatedParametresRoute
   AuthenticatedParrainageRoute: typeof AuthenticatedParrainageRoute
@@ -1020,6 +1060,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEnAttenteRoute: AuthenticatedEnAttenteRoute,
   AuthenticatedFormationsRoute: AuthenticatedFormationsRoute,
   AuthenticatedLivraisonRoute: AuthenticatedLivraisonRoute,
+  AuthenticatedMaBoutiqueRoute: AuthenticatedMaBoutiqueRoute,
   AuthenticatedMonetisationRoute: AuthenticatedMonetisationRoute,
   AuthenticatedParametresRoute: AuthenticatedParametresRoute,
   AuthenticatedParrainageRoute: AuthenticatedParrainageRoute,
@@ -1046,6 +1087,7 @@ const rootRouteChildren: RootRouteChildren = {
   StoreRoute: StoreRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  BoutiqueSlugRoute: BoutiqueSlugRoute,
   ProduitsIdRoute: ProduitsIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicNotificationsPushRoute: ApiPublicNotificationsPushRoute,

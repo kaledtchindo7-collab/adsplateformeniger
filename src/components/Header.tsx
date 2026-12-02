@@ -8,6 +8,8 @@ import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 const navItems = [
   { to: "/", label: "Accueil" },
+  { to: "/store", label: "Boutiques" },
+  { to: "/ma-boutique", label: "Ma Boutique" },
   { to: "/evenements", label: "Événements" },
 ];
 
