@@ -99,6 +99,13 @@
       "when": 1796173974542,
       "tag": "0013_shop_public_contacts_and_owner_management",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796256197820,
+      "tag": "0014_fix_public_policies_admin_check",
+      "breakpoints": true
     }
   ]
 }

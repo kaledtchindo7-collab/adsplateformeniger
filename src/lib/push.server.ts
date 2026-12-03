@@ -10,10 +10,11 @@ export async function sendPushToUser(client: SupabaseClient<Database>, userId: s
   const rows = subscriptions ?? [];
   for (let offset = 0; offset < rows.length; offset += 5) {
     await Promise.all(rows.slice(offset, offset + 5).map(async (row) => {
-      if (!isPushEndpoint(row.endpoint)) { failed++; return; }
+      const { endpoint, p256dh, auth } = row;
+      if (!endpoint || !p256dh || !auth || !isPushEndpoint(endpoint)) { failed++; return; }
       try {
-        const payload = await buildPushPayload({ data: JSON.stringify({ title: message.title.slice(0, 120), body: message.body?.slice(0, 500), url: safeNotificationLink(message.link), tag: message.id }), options: { ttl: 86400 } }, { endpoint: row.endpoint, expirationTime: null, keys: { p256dh: row.p256dh, auth: row.auth } }, vapid);
-        const response = await fetch(row.endpoint, { ...payload, redirect: "error", signal: AbortSignal.timeout(10000) });
+        const payload = await buildPushPayload({ data: JSON.stringify({ title: message.title.slice(0, 120), body: message.body?.slice(0, 500), url: safeNotificationLink(message.link), tag: message.id }), options: { ttl: 86400 } }, { endpoint, expirationTime: null, keys: { p256dh, auth } }, vapid);
+        const response = await fetch(endpoint, { ...payload, redirect: "error", signal: AbortSignal.timeout(10000) });
         await response.arrayBuffer();
         if (response.status === 404 || response.status === 410) await client.from("push_abonnements").delete().eq("id", row.id).eq("user_id", userId);
         else if (response.ok) sent++;

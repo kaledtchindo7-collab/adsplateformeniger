@@ -1,4 +1,4 @@
-import { test, expect } from 'bun:test';
+import { test, expect } from 'vitest';
 import { belongsToShop, whatsappNumber, productWhatsApp } from './shop-policy';
 test('une boutique ne montre que les produits de son propriétaire', () => {
   const shop = { id: 'shop-a', owner_id: 'seller-a' };

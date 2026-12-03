@@ -19,8 +19,10 @@ export const getPublicCatalog = createServerFn({ method: 'GET' }).handler(async 
     client.from('boutiques').select('id,slug,name,description,owner_id,whatsapp,city,logo_url,featured').eq('active', true).order('sort_order'),
     client.from('products_publics').select('id,title,price,image_url,boutique_id,seller_id,category,product_type,featured,sales_count').order('created_at', { ascending: false }),
   ]);
-  if (shops.error || products.error) throw new Error('Impossible de charger les boutiques');
-  return { shops: shops.data ?? [], products: (products.data ?? []).filter(p => p.id && p.title && shops.data?.some(s => belongsToShop(p, s))) };
+  if (shops.error) console.error('Catalogue: boutiques indisponibles', shops.error.message);
+  if (products.error) console.error('Catalogue: produits indisponibles', products.error.message);
+  if (shops.error || products.error) return { shops: shops.data ?? [], products: [], unavailable: true as const };
+  return { shops: shops.data ?? [], products: (products.data ?? []).filter(p => p.id && p.title && shops.data?.some(s => belongsToShop(p, s))), unavailable: false as const };
 });
 
 export const getMyShop = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
