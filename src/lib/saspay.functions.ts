@@ -2,24 +2,69 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+const countrySchema = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/);
+const networkSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9_]{2,50}$/);
+const phoneSchema = z.string().trim().regex(/^\+?[0-9]{8,15}$/, "Numéro international à 8–15 chiffres");
+const otpSchema = z.string().trim().regex(/^[0-9]{4,8}$/);
+
+function rowsOf(json: any): any[] {
+  const value = json?.data ?? json;
+  if (Array.isArray(value)) return value;
+  for (const key of ["results", "rates", "methods", "countries"]) {
+    if (Array.isArray(value?.[key])) return value[key];
+  }
+  return [];
+}
+
+/** Public, sanitized catalog: no merchant balance, credential or private rate is returned. */
+export const getSaspayPaymentOptions = createServerFn({ method: "GET" }).handler(async () => {
+  const { saspayFetch } = await import("./saspay.server");
+  const [countriesResponse, ratesResponse] = await Promise.all([
+    saspayFetch("/countries/", { method: "GET" }),
+    saspayFetch("/pricing/my-rates/", { method: "GET" }),
+  ]);
+  const countries = rowsOf(countriesResponse.json).map((c) => ({
+    code: String(c.iso_code ?? c.code ?? c.country_code ?? "").toUpperCase(),
+    name: String(c.name ?? c.country ?? c.iso_code ?? ""),
+    currency: String(c.default_currency ?? c.currency ?? (["CM", "CF", "TD", "CG", "GQ", "GA"].includes(String(c.iso_code).toUpperCase()) ? "XAF" : "XOF")).toUpperCase(),
+  })).filter((c) => /^[A-Z]{2}$/.test(c.code));
+  const methods = rowsOf(ratesResponse.json).map((m) => {
+    const country = m.country && typeof m.country === "object" ? m.country.iso_code ?? m.country.code : m.country ?? m.country_code ?? m.iso_code;
+    return {
+      id: String(m.method ?? m.network ?? m.code ?? "").toLowerCase(),
+      label: String(m.label ?? m.name ?? m.operator ?? m.method ?? m.network ?? "Mobile Money"),
+      country: String(country ?? "").toUpperCase(),
+      active: m.is_active !== false && m.active !== false,
+    };
+  }).filter((m) => /^[a-z0-9_]{2,50}$/.test(m.id) && /^[A-Z]{2}$/.test(m.country) && m.active)
+    .map(({ id, label, country }) => ({ id, label, country }));
+  if (!methods.some((m) => m.id === "airtel_ne" && m.country === "NE")) {
+    methods.unshift({ id: "airtel_ne", label: "Airtel Money", country: "NE" });
+  }
+  if (!countries.some((c) => c.code === "NE")) countries.unshift({ code: "NE", name: "Niger", currency: "XOF" });
+  return { ok: countriesResponse.ok, countries, methods };
+});
+
 export const startSaspayDeposit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
-    z.object({
-      amount: z.number().int().min(500).max(1_000_000),
-      phone: z.string().regex(/^\d{8}$/, "Numéro Niger à 8 chiffres"),
-    }).parse(d),
-  )
+  .inputValidator((d) => z.object({
+    amount: z.number().int().min(500).max(1_000_000),
+    phone: phoneSchema,
+    country: countrySchema.default("NE"),
+    network: networkSchema.default("airtel_ne"),
+  }).parse(d))
   .handler(async ({ data, context }) => {
-    const { saspayFetch, pickId, pickStatus } = await import("./saspay.server");
+    const { saspayFetch, pickId, pickStatus, normalizeMsisdn, saspayCurrency } = await import("./saspay.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
     const email = (context.claims as any)?.email ?? undefined;
     const idem = crypto.randomUUID();
+    const msisdn = normalizeMsisdn(data.phone);
+    const currency = saspayCurrency(data.country);
+    const expected = { amount: data.amount, currency, country: data.country, network: data.network };
 
-    const { data: row, error } = await supabaseAdmin
-      .from("saspay_payments" as any)
-      .insert({ user_id: userId, amount: data.amount, phone: `227${data.phone}`, idempotency_key: idem })
+    const { data: row, error } = await supabaseAdmin.from("saspay_payments" as any)
+      .insert({ user_id: userId, amount: data.amount, phone: msisdn, network: data.network, idempotency_key: idem, raw: { expected } })
       .select("id").single();
     if (error) throw new Error("Impossible de créer le paiement");
     const localId = (row as any).id as string;
@@ -28,24 +73,20 @@ export const startSaspayDeposit = createServerFn({ method: "POST" })
       method: "POST",
       idempotencyKey: idem,
       body: JSON.stringify({
-        amount: `${data.amount}.00`,
-        currency: "XOF",
-        country: "NE",
-        network: "airtel_ne",
-        customer: { first_name: "Membre", last_name: "ADS", phone: `+227${data.phone}`, email },
+        amount: `${data.amount}.00`, currency, country: data.country, network: data.network,
+        customer: { first_name: "Membre", last_name: "ADS", phone: `+${msisdn}`, email },
         metadata: { ads_payment_id: localId, user_id: userId },
       }),
     });
 
     if (!r.ok) {
-      await supabaseAdmin.from("saspay_payments" as any).update({ status: "FAILED", raw: r.json }).eq("id", localId);
-      const msg = r.json?.detail || r.json?.message || r.json?.error || `Erreur SasPay (${r.status})`;
-      return { ok: false as const, error: String(msg) };
+      await supabaseAdmin.from("saspay_payments" as any).update({ status: "FAILED", raw: { expected, initiation_status: r.status } }).eq("id", localId);
+      return { ok: false as const, error: "Le paiement n'a pas pu être initialisé. Vérifiez le pays, le réseau et le numéro." };
     }
     const providerId = pickId(r.json);
     const checkoutUrl = r.json?.checkout_url || r.json?.data?.checkout_url || null;
     await supabaseAdmin.from("saspay_payments" as any)
-      .update({ provider_payment_id: providerId, checkout_url: checkoutUrl, status: pickStatus(r.json) || "PENDING", raw: r.json })
+      .update({ provider_payment_id: providerId, checkout_url: checkoutUrl, status: pickStatus(r.json) || "PENDING", raw: { expected, initiation: r.json } })
       .eq("id", localId);
     return { ok: true as const, id: localId, checkoutUrl: checkoutUrl as string | null };
   });
@@ -58,4 +99,24 @@ export const checkSaspayDeposit = createServerFn({ method: "POST" })
     if (!own) throw new Error("Introuvable");
     const { reconcileSaspayPayment } = await import("./saspay.server");
     return reconcileSaspayPayment(data.id);
+  });
+
+export const confirmSaspayDepositOtp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), otp: otpSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: own } = await context.supabase.from("saspay_payments" as any).select("id").eq("id", data.id).maybeSingle();
+    if (!own) return { ok: false as const, error: "Paiement introuvable" };
+    const { confirmPaymentOtp } = await import("./saspay.server");
+    return confirmPaymentOtp("saspay_payments", data.id, data.otp);
+  });
+
+export const retrySaspayDeposit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), method: networkSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: own } = await context.supabase.from("saspay_payments" as any).select("id").eq("id", data.id).maybeSingle();
+    if (!own) return { ok: false as const, error: "Paiement introuvable" };
+    const { retryPayment } = await import("./saspay.server");
+    return retryPayment("saspay_payments", data.id, data.method);
   });

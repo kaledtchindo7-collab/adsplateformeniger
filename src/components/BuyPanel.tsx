@@ -1,29 +1,38 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Loader2, Wallet, Smartphone, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { startGuestProductPayment, startMemberProductPayment, checkProductPayment } from "@/lib/product-pay.functions";
+import { startGuestProductPayment, startMemberProductPayment, checkProductPayment, confirmProductPaymentOtp, retryProductPayment } from "@/lib/product-pay.functions";
 import { getProductDownload } from "@/lib/downloads.functions";
+import { useSaspayOptions } from "@/hooks/use-saspay-options";
 
 interface P { id: string; title: string; price: number; seller_id: string; product_type?: string | null }
 const CITIES = ["Niamey", "Zinder", "Maradi", "Tahoua", "Agadez", "Dosso", "Tillabéri", "Diffa"];
 export const deliveryFee = (city: string) => (city.trim().toLowerCase() === "niamey" ? 1000 : 2500);
-type Pending = { id: string; token: string };
+type Pending = { id: string; token: string; checkoutUrl?: string | null };
 
 const key = (id: string) => `ads_pay_${id}`;
 
 export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void }) {
   const { user } = useAuth();
+  const startGuest = useServerFn(startGuestProductPayment);
+  const startMember = useServerFn(startMemberProductPayment);
+  const checkPayment = useServerFn(checkProductPayment);
+  const confirmOtp = useServerFn(confirmProductPaymentOtp);
+  const retryPayment = useServerFn(retryProductPayment);
+  const options = useSaspayOptions();
   const [method, setMethod] = useState<"wallet" | "momo">("momo");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+227");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [owned, setOwned] = useState(false);
+  const [otp, setOtp] = useState("");
   const timer = useRef<number | null>(null);
   const isSeller = user?.id === product.seller_id;
   const physical = product.product_type === "physical";
@@ -54,7 +63,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
   }, [user, product.id]);
 
   async function check(p: Pending, silent = false) {
-    const r = await checkProductPayment({ data: p });
+    const r = await checkPayment({ data: { id: p.id, token: p.token } });
     setStatus(r.status);
     if (r.status === "SUCCESS") {
       setFileUrl(r.url); setOwned(!!user);
@@ -65,6 +74,8 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
       if (timer.current) window.clearInterval(timer.current);
       localStorage.removeItem(key(product.id)); setPending(null);
       if (!silent) toast.error("Paiement non abouti. Réessayez.");
+    } else if (r.status === "VERIFICATION_FAILED" && !silent) {
+      toast.error("Contrôle de sécurité non conforme : la vente n'a pas été créditée.");
     }
   }
 
@@ -88,21 +99,48 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
   }
 
   async function payMomo() {
-    if (!/^\d{8}$/.test(phone)) return toast.error("Numéro Airtel Niger à 8 chiffres");
+    if (!/^\+?[0-9]{8,15}$/.test(phone)) return toast.error("Saisissez le numéro international, par exemple +227…");
+    if (!options.network) return toast.error("Aucun opérateur actif n'est disponible pour ce pays");
     if (!user && name.trim().length < 2) return toast.error("Indiquez votre nom");
     if (!deliveryOk()) return;
     setBusy(true);
     try {
+      const input = { productId: product.id, phone, country: options.country, network: options.network, delivery };
       const r = user
-        ? await startMemberProductPayment({ data: { productId: product.id, phone, delivery } })
-        : await startGuestProductPayment({ data: { productId: product.id, phone, name: name.trim(), delivery } });
+        ? await startMember({ data: input })
+        : await startGuest({ data: { ...input, name: name.trim() } });
       if (!r.ok) return toast.error(r.error);
       const p = { id: r.id, token: r.token, checkoutUrl: r.checkoutUrl ?? null };
       localStorage.setItem(key(product.id), JSON.stringify(p));
       setPending(p); setStatus("PENDING");
-      toast.info("Validez le paiement sur votre téléphone (code USSD Airtel).");
+      toast.info("Validez le paiement sur votre téléphone, puis la page se mettra à jour.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erreur de paiement");
+    } finally { setBusy(false); }
+  }
+
+  async function submitOtp() {
+    if (!pending || !/^[0-9]{4,8}$/.test(otp)) return toast.error("Saisissez le code reçu par SMS");
+    setBusy(true);
+    try {
+      const r = await confirmOtp({ data: { id: pending.id, token: pending.token, otp } });
+      if (!r.ok) return toast.error(r.error);
+      setOtp("");
+      toast.success("Code transmis à SasPay. La vérification va continuer.");
+      await check(pending, true);
+    } finally { setBusy(false); }
+  }
+
+  async function retryWithMethod() {
+    if (!pending || !options.network) return;
+    setBusy(true);
+    try {
+      const r = await retryPayment({ data: { id: pending.id, token: pending.token, method: options.network } });
+      if (!r.ok) return toast.error(r.error);
+      const updated = { ...pending, checkoutUrl: r.checkoutUrl };
+      setPending(updated);
+      localStorage.setItem(key(product.id), JSON.stringify(updated));
+      toast.success("Nouvelle demande envoyée sans créer un second paiement.");
     } finally { setBusy(false); }
   }
 
@@ -128,7 +166,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
               className="block w-full rounded-lg bg-emerald-600 py-3 text-center font-bold text-primary-foreground">💬 Contacter sur WhatsApp</a>
           </div>
         ) : status === "SUCCESS" && !fileUrl && !user ? (
-          <p className="text-sm text-muted-foreground">Le vendeur vous contactera pour la livraison.</p>
+          <p className="text-sm text-muted-foreground">Le téléchargement sera disponible si le vendeur a joint un fichier. Sinon, contactez la boutique.</p>
         ) : (
           <button onClick={download} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Télécharger
@@ -142,14 +180,24 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     return (
       <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 space-y-3 text-sm">
         <div className="flex items-center gap-2 font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Paiement en attente</div>
-        <p className="text-muted-foreground">Confirmez sur votre téléphone Airtel Money avec votre code PIN. Cette page se met à jour automatiquement.</p>
-        <a href="tel:*400%23" className="flex w-full items-center justify-center gap-2 rounded-lg bg-destructive py-3 font-bold text-destructive-foreground">📲 Ouvrir le code Airtel Money (*400#)</a>
-        {(pending as { checkoutUrl?: string | null }).checkoutUrl && (
-          <iframe src={(pending as { checkoutUrl?: string | null }).checkoutUrl!} title="Paiement SasPay" className="h-[520px] w-full rounded-lg border border-border bg-background" allow="payment" />
+        <p className="text-muted-foreground">Confirmez sur votre téléphone avec le code de votre opérateur. Cette page vérifie le statut réel auprès de SasPay.</p>
+        {pending.checkoutUrl && (
+          <iframe src={pending.checkoutUrl} title="Paiement SasPay" className="h-[520px] w-full rounded-lg border border-border bg-background" allow="payment" />
         )}
         <div className="flex gap-2">
-          <button onClick={() => check(pending)} className="flex-1 rounded-lg bg-primary py-2 font-bold text-primary-foreground">J'ai payé, vérifier</button>
-          <button onClick={() => { localStorage.removeItem(key(product.id)); setPending(null); setStatus(null); }} className="rounded-lg border border-border px-3">Annuler</button>
+          <input aria-label="Code OTP de l'achat" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Code SMS (si demandé)"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2" />
+          <button onClick={submitOtp} disabled={busy} className="rounded-lg border border-border px-3 font-semibold disabled:opacity-50">Confirmer</button>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <select aria-label="Opérateur de reprise" value={options.network} onChange={(e) => options.setNetwork(e.target.value)} className="rounded-lg border border-border bg-background px-3 py-2">
+            {options.availableMethods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+          <button onClick={retryWithMethod} disabled={busy || !options.network} className="rounded-lg border border-border px-3 py-2 font-semibold disabled:opacity-50">Réessayer ce paiement</button>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => check(pending)} disabled={busy} className="flex-1 rounded-lg bg-primary py-2 font-bold text-primary-foreground disabled:opacity-50">Vérifier le statut réel</button>
+          <button onClick={() => { localStorage.removeItem(key(product.id)); setPending(null); setStatus(null); }} className="rounded-lg border border-border px-3">Masquer</button>
         </div>
       </div>
     );
@@ -178,7 +226,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
           <Wallet className="h-4 w-4" /> Solde ADS
         </button>
         <button onClick={() => setMethod("momo")} className={`rounded-lg border p-3 text-xs font-bold flex flex-col items-center gap-1 ${method === "momo" ? "border-primary bg-primary/10" : "border-border"}`}>
-          <Smartphone className="h-4 w-4" /> Airtel Money 🇳🇪
+          <Smartphone className="h-4 w-4" /> Mobile Money
         </button>
       </div>
 
@@ -195,11 +243,17 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
           {!user && (
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Votre nom" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
           )}
-          <div className="flex items-center rounded-lg border border-border bg-background">
-            <span className="px-3 text-sm text-muted-foreground">+227</span>
-            <input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" placeholder="Numéro Airtel" className="flex-1 bg-transparent py-2 pr-3 text-sm outline-none" />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select aria-label="Pays de l'achat" value={options.country} onChange={(e) => options.changeCountry(e.target.value)} disabled={options.loading} className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
+              {options.countries.map((c) => <option key={c.code} value={c.code}>{c.name} · {c.currency}</option>)}
+            </select>
+            <select aria-label="Opérateur de l'achat" value={options.network} onChange={(e) => options.setNetwork(e.target.value)} className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
+              {options.availableMethods.length === 0 && <option value="">Aucun opérateur disponible</option>}
+              {options.availableMethods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
           </div>
-          <button onClick={payMomo} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
+          <input aria-label="Numéro Mobile Money de l'achat" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9+]/g, "").slice(0, 16))} inputMode="tel" placeholder="Ex : +22787000000" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+          <button onClick={payMomo} disabled={busy || !options.network} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Payer {fmt(total)} FCFA
           </button>
           {!user && <p className="text-[11px] text-muted-foreground">Sans compte : gardez cette page ouverte, {physical ? "la confirmation apparaîtra après paiement." : "le téléchargement apparaîtra après confirmation."}</p>}

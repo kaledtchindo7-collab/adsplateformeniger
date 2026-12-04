@@ -56,6 +56,7 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminValidationsRouteImport } from './routes/_authenticated/admin/validations'
 import { Route as AuthenticatedAdminWithdrawalsRouteImport } from './routes/_authenticated/admin/withdrawals'
 import { Route as AuthenticatedCoursIdRouteImport } from './routes/_authenticated/cours.$id'
+import { Route as ApiPublicSaspayWebhookRouteImport } from './routes/api/public/saspay-webhook'
 import { Route as ApiPublicNotificationsPushRouteImport } from './routes/api/public/notifications/push'
 import { Route as ApiPublicWebhooksSaspayRouteImport } from './routes/api/public/webhooks/saspay'
 
@@ -304,6 +305,11 @@ const AuthenticatedCoursIdRoute = AuthenticatedCoursIdRouteImport.update({
   path: '/cours/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicSaspayWebhookRoute = ApiPublicSaspayWebhookRouteImport.update({
+  id: '/api/public/saspay-webhook',
+  path: '/api/public/saspay-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNotificationsPushRoute =
   ApiPublicNotificationsPushRouteImport.update({
     id: '/api/public/notifications/push',
@@ -362,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/admin/validations': typeof AuthenticatedAdminValidationsRoute
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
+  '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
   '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/admin/validations': typeof AuthenticatedAdminValidationsRoute
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
+  '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
   '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/validations': typeof AuthenticatedAdminValidationsRoute
   '/_authenticated/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/_authenticated/cours/$id': typeof AuthenticatedCoursIdRoute
+  '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
   '/api/public/webhooks/saspay': typeof ApiPublicWebhooksSaspayRoute
@@ -515,6 +524,7 @@ export interface FileRouteTypes {
     | '/admin/validations'
     | '/admin/withdrawals'
     | '/cours/$id'
+    | '/api/public/saspay-webhook'
     | '/admin/'
     | '/api/public/notifications/push'
     | '/api/public/webhooks/saspay'
@@ -564,6 +574,7 @@ export interface FileRouteTypes {
     | '/admin/validations'
     | '/admin/withdrawals'
     | '/cours/$id'
+    | '/api/public/saspay-webhook'
     | '/admin'
     | '/api/public/notifications/push'
     | '/api/public/webhooks/saspay'
@@ -615,6 +626,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/validations'
     | '/_authenticated/admin/withdrawals'
     | '/_authenticated/cours/$id'
+    | '/api/public/saspay-webhook'
     | '/_authenticated/admin/'
     | '/api/public/notifications/push'
     | '/api/public/webhooks/saspay'
@@ -633,6 +645,7 @@ export interface RootRouteChildren {
   BoutiqueSlugRoute: typeof BoutiqueSlugRoute
   ProduitsIdRoute: typeof ProduitsIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicSaspayWebhookRoute: typeof ApiPublicSaspayWebhookRoute
   ApiPublicNotificationsPushRoute: typeof ApiPublicNotificationsPushRoute
   ApiPublicWebhooksSaspayRoute: typeof ApiPublicWebhooksSaspayRoute
 }
@@ -968,6 +981,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/saspay-webhook': {
+      id: '/api/public/saspay-webhook'
+      path: '/api/public/saspay-webhook'
+      fullPath: '/api/public/saspay-webhook'
+      preLoaderRoute: typeof ApiPublicSaspayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/notifications/push': {
       id: '/api/public/notifications/push'
       path: '/api/public/notifications/push'
@@ -1090,6 +1110,7 @@ const rootRouteChildren: RootRouteChildren = {
   BoutiqueSlugRoute: BoutiqueSlugRoute,
   ProduitsIdRoute: ProduitsIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicSaspayWebhookRoute: ApiPublicSaspayWebhookRoute,
   ApiPublicNotificationsPushRoute: ApiPublicNotificationsPushRoute,
   ApiPublicWebhooksSaspayRoute: ApiPublicWebhooksSaspayRoute,
 }
