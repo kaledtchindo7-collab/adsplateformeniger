@@ -1,30 +1,48 @@
-import { motion, type HTMLMotionProps } from "framer-motion";
+import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 import { forwardRef } from "react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = HTMLMotionProps<"button"> & {
+  /** Ombre colorée sous le bouton (gardée pour compatibilité) */
   glow?: boolean;
+  /** Affiche un indicateur et bloque les clics */
+  loading?: boolean;
+  variant?: "primary" | "secondary" | "outline";
 };
 
-/** Bouton avec micro-interaction (zoom + lueur interne + gradient fluide). */
+const variants = {
+  primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+  secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+  outline: "border border-border bg-transparent text-foreground hover:border-primary/60 hover:bg-accent",
+};
+
+/** Bouton avec retour tactile discret, état de chargement et focus clavier visible. */
 export const AnimatedButton = forwardRef<HTMLButtonElement, Props>(
-  ({ className, glow = true, children, ...props }, ref) => {
+  ({ className, glow = true, loading = false, variant = "primary", disabled, children, ...props }, ref) => {
+    const reduce = useReducedMotion();
+    const inactive = disabled || loading;
+
     return (
       <motion.button
         ref={ref}
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.97 }}
-        transition={{ type: "spring", stiffness: 400, damping: 22 }}
+        disabled={inactive}
+        aria-busy={loading || undefined}
+        whileHover={reduce || inactive ? undefined : { y: -1 }}
+        whileTap={reduce || inactive ? undefined : { scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
-          "relative overflow-hidden rounded-2xl px-5 py-3 font-semibold text-white",
-          "bg-gradient-to-r from-primary via-fuchsia-600 to-primary bg-[length:200%_100%]",
-          "shadow-lg shadow-primary/30 transition-[background-position] duration-500 hover:bg-[position:100%_0]",
-          glow &&
-            "before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl before:bg-white/0 before:transition-colors before:duration-300 hover:before:bg-white/10",
+          "relative inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold",
+          "transition-colors duration-200",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "disabled:cursor-not-allowed disabled:opacity-60",
+          variants[variant],
+          glow && variant === "primary" && "shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/25",
           className,
         )}
         {...props}
       >
+        {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {children}
       </motion.button>
     );
