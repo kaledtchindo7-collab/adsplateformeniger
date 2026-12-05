@@ -246,3 +246,108 @@ export async function retryPayment(table: "saspay_payments" | "product_payments"
   await supabaseAdmin.from(table as any).update({ status, checkout_url: checkoutUrl, raw: { ...(p.raw ?? {}), retry: r.json, expected: { ...(p.raw?.expected ?? {}), network: method } } }).eq("id", localId);
   return { ok: true as const, status, checkoutUrl: checkoutUrl as string | null };
 }
+
+async function failPayout(localId: string, reason: string, providerStatus = "FAILED") {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("fail_saspay_withdrawal", { _id: localId, _reason: reason, _provider_status: providerStatus });
+  if (error) console.error("SasPay withdrawal refund failed");
+}
+
+/** Initialize a payout once, using the withdrawal UUID as its stable idempotency key. */
+export async function initializeSaspayPayout(localId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("withdrawal_requests").select("*").eq("id", localId).maybeSingle();
+  const withdrawal = data as any;
+  if (!withdrawal) return { ok: false as const, status: "NOT_FOUND", error: "Retrait introuvable" };
+  if (withdrawal.status === "approved") return { ok: true as const, status: "SUCCESS" };
+  if (withdrawal.status === "rejected") return { ok: false as const, status: "FAILED", error: "Retrait non abouti ; le solde a été recrédité." };
+  if (withdrawal.provider_payout_id) return reconcileSaspayPayout(localId);
+  if (withdrawal.status !== "pending") return { ok: true as const, status: String(withdrawal.provider_status ?? "PROCESSING") };
+
+  let response: Awaited<ReturnType<typeof saspayFetch>>;
+  try {
+    response = await saspayFetch("/payouts/initialize/", {
+      method: "POST",
+      idempotencyKey: String(withdrawal.idempotency_key),
+      body: JSON.stringify({
+        amount: Number(withdrawal.net_amount).toFixed(2),
+        currency: withdrawal.currency,
+        country: withdrawal.country,
+        method: withdrawal.method,
+        customer: { phone: `+${withdrawal.destination}` },
+        recipient: { msisdn: withdrawal.destination },
+        description: `Retrait ADS ${withdrawal.id}`,
+        metadata: { ads_withdrawal_id: withdrawal.id },
+      }),
+    });
+  } catch {
+    return { ok: true as const, status: "PENDING", message: "SasPay n’a pas encore confirmé la demande. Vérifiez le statut avant toute nouvelle demande." };
+  }
+
+  if (!response.ok) {
+    if (response.status >= 400 && response.status < 500) {
+      await failPayout(localId, "SasPay a refusé l’initialisation du payout", "REJECTED");
+      return { ok: false as const, status: "FAILED", error: "Le retrait a été refusé et le montant recrédité. Vérifiez le pays, l’opérateur et le numéro." };
+    }
+    return { ok: true as const, status: "PENDING", message: "SasPay est momentanément indisponible. Aucun second payout ne sera créé." };
+  }
+
+  const providerId = pickId(response.json);
+  if (!providerId) return { ok: true as const, status: "PENDING", message: "La référence SasPay est attendue ; vérifiez le statut avant de réessayer." };
+  const providerStatus = pickStatus(response.json) || "PENDING";
+  await supabaseAdmin.from("withdrawal_requests").update({
+    provider_payout_id: providerId,
+    provider_status: providerStatus,
+    status: "processing",
+    updated_at: new Date().toISOString(),
+  }).eq("id", localId).is("provider_payout_id", null);
+  return reconcileSaspayPayout(localId);
+}
+
+/** A payout completes only after exact SUCCESS, net amount, currency and provider reference checks. */
+export async function reconcileSaspayPayout(localId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("withdrawal_requests").select("*").eq("id", localId).maybeSingle();
+  const withdrawal = data as any;
+  if (!withdrawal) return { ok: false as const, status: "NOT_FOUND", error: "Retrait introuvable" };
+  if (withdrawal.status === "approved") return { ok: true as const, status: "SUCCESS" };
+  if (withdrawal.status === "rejected") return { ok: false as const, status: "FAILED", error: "Retrait non abouti ; le solde a été recrédité." };
+  if (!withdrawal.provider_payout_id) {
+    if (withdrawal.status === "pending") return initializeSaspayPayout(localId);
+    return { ok: true as const, status: "PENDING" };
+  }
+
+  const response = await saspayFetch(`/payouts/${encodeURIComponent(String(withdrawal.provider_payout_id))}/verify/`, { method: "GET" });
+  if (!response.ok) return { ok: true as const, status: String(withdrawal.provider_status ?? "PENDING") };
+  const result = validateSaspaySuccess(response.json, {
+    providerId: String(withdrawal.provider_payout_id),
+    amount: Number(withdrawal.net_amount),
+    currency: String(withdrawal.currency).toUpperCase(),
+  });
+
+  if (result.ok) {
+    const { error } = await supabaseAdmin.rpc("complete_saspay_withdrawal", {
+      _id: localId,
+      _provider_id: String(withdrawal.provider_payout_id),
+      _verification: response.json,
+    });
+    if (error) return { ok: true as const, status: "FINALIZE_ERROR", message: "Paiement confirmé, finalisation du reçu en cours." };
+    return { ok: true as const, status: "SUCCESS" };
+  }
+
+  if (["FAILED", "CANCELLED", "EXPIRED", "REJECTED"].includes(result.status)) {
+    await failPayout(localId, "SasPay a confirmé l’échec du payout", result.status);
+    return { ok: false as const, status: "FAILED", error: "Le payout a échoué et le montant a été recrédité." };
+  }
+
+  await supabaseAdmin.from("withdrawal_requests").update({
+    provider_status: result.status,
+    provider_verification: response.json,
+    failure_reason: result.reason ?? null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", localId);
+  if (result.status === "VERIFICATION_FAILED") {
+    return { ok: false as const, status: "VERIFICATION_FAILED", error: "Contrôle du montant, de la devise ou de la référence non conforme. Aucune confirmation n’est affichée." };
+  }
+  return { ok: true as const, status: result.status || "PENDING" };
+}

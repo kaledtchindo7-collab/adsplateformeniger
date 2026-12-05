@@ -133,7 +133,7 @@ function MyProductsPage() {
       const { data: created, error } = await supabase.from("products").insert({
         seller_id: user.id, boutique_id: bid, category: form.category, title: form.title.trim(),
         description: form.description, price: Number(form.price), image_url: photos[0] ?? null, images: photos,
-        delegated_commission_pct: Number(form.delegated_commission_pct) || 10, status: "pending", product_type: form.product_type,
+        delegated_commission_pct: Number(form.delegated_commission_pct) || 10, status: "active", product_type: form.product_type,
       }).select("id").single();
       if (error || !created) throw error ?? new Error("Publication impossible");
       newProductId = created.id;

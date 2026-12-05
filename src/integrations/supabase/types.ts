@@ -1748,14 +1748,57 @@ export type Database = {
           },
         ]
       }
+      withdrawal_pins: {
+        Row: {
+          failed_attempts: number
+          locked_until: string | null
+          pin_hash: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          failed_attempts?: number
+          locked_until?: string | null
+          pin_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          failed_attempts?: number
+          locked_until?: string | null
+          pin_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawal_pins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       withdrawal_requests: {
         Row: {
           amount: number
+          completed_at: string | null
+          country: string
           created_at: string
+          currency: string
           destination: string
+          failure_reason: string | null
+          fee_amount: number
           id: string
+          idempotency_key: string
           method: string
+          net_amount: number | null
           note: string | null
+          provider_payout_id: string | null
+          provider_status: string | null
+          provider_verification: Json | null
           rejection_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1766,11 +1809,21 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          completed_at?: string | null
+          country?: string
           created_at?: string
+          currency?: string
           destination: string
+          failure_reason?: string | null
+          fee_amount?: number
           id?: string
+          idempotency_key?: string
           method: string
+          net_amount?: number | null
           note?: string | null
+          provider_payout_id?: string | null
+          provider_status?: string | null
+          provider_verification?: Json | null
           rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1780,11 +1833,21 @@ export type Database = {
         }
         Update: {
           amount?: number
+          completed_at?: string | null
+          country?: string
           created_at?: string
+          currency?: string
           destination?: string
+          failure_reason?: string | null
+          fee_amount?: number
           id?: string
+          idempotency_key?: string
           method?: string
+          net_amount?: number | null
           note?: string | null
+          provider_payout_id?: string | null
+          provider_status?: string | null
+          provider_verification?: Json | null
           rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1981,6 +2044,10 @@ export type Database = {
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
       complete_product_payment: { Args: { _id: string }; Returns: Json }
+      complete_saspay_withdrawal: {
+        Args: { _id: string; _provider_id: string; _verification: Json }
+        Returns: Json
+      }
       credit_saspay_payment: { Args: { _id: string }; Returns: Json }
       decide_account_validation: {
         Args: { _approve: boolean; _reason?: string; _user_id: string }
@@ -2004,6 +2071,10 @@ export type Database = {
       ensure_member_boutique: { Args: { _user_id: string }; Returns: string }
       ensure_my_boutique: { Args: Record<PropertyKey, never>; Returns: string }
       est_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      fail_saspay_withdrawal: {
+        Args: { _id: string; _provider_status?: string; _reason: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2049,8 +2120,23 @@ export type Database = {
         Args: { _id: string; _reason: string }
         Returns: Json
       }
+      request_saspay_withdrawal: {
+        Args: {
+          _amount: number
+          _country: string
+          _destination: string
+          _method: string
+          _pin: string
+          _request_id: string
+        }
+        Returns: Json
+      }
       request_withdrawal: {
         Args: { _amount: number; _destination: string; _method: string }
+        Returns: Json
+      }
+      set_withdrawal_pin: {
+        Args: { _current_pin?: string; _new_pin: string }
         Returns: Json
       }
       supprimer_push_abonnement: { Args: { p_endpoint: string }; Returns: Json }

@@ -1,122 +1,206 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrate } from "@/components/motion";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck, Smartphone, WalletCards } from "lucide-react";
+import { useSaspayOptions } from "@/hooks/use-saspay-options";
+import { checkSaspayWithdrawal, startSaspayWithdrawal } from "@/lib/saspay.functions";
+import { WITHDRAWAL_DAILY_CAP, WITHDRAWAL_MINIMUM, withdrawalAmounts } from "@/lib/withdrawal-rules";
 
-export const Route = createFileRoute("/_authenticated/retrait")({ component: RetraitPage });
-
-const METHODS = [
-  { id: "orange_money", label: "Orange Money", icon: "🟠", color: "from-orange-400 to-orange-600" },
-  { id: "mtn", label: "MTN Mobile Money", icon: "💛", color: "from-yellow-400 to-yellow-600" },
-  { id: "wave", label: "Wave", icon: "🌊", color: "from-blue-400 to-blue-600" },
-  { id: "yelen_pay", label: "Yelen Pay", icon: "💳", color: "from-orange-500 to-red-600" },
-];
-const FEE = 0.03;
+export const Route = createFileRoute("/_authenticated/retrait")({
+  head: () => ({ meta: [
+    { title: "Retrait Mobile Money — ADS Niger" },
+    { name: "description", content: "Retirez votre solde ADS avec votre PIN et suivez la confirmation réelle du payout SasPay." },
+    { property: "og:title", content: "Retrait Mobile Money — ADS Niger" },
+    { property: "og:description", content: "Retrait sécurisé par PIN avec plafond journalier de 90 000 FCFA." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: RetraitPage,
+});
 
 function RetraitPage() {
-  const navigate = useNavigate();
+  const start = useServerFn(startSaspayWithdrawal);
+  const check = useServerFn(checkSaspayWithdrawal);
+  const options = useSaspayOptions();
   const [balance, setBalance] = useState(0);
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState("orange_money");
-  const [destination, setDestination] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [amount, setAmount] = useState("1000");
+  const [destination, setDestination] = useState("+227");
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const requestId = useRef<string | null>(null);
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: u }) => {
-      if (!u.user) return;
-      supabase.from("wallets").select("balance").eq("user_id", u.user.id).maybeSingle()
-        .then(({ data }) => setBalance(Number(data?.balance ?? 0)));
-    });
+  const loadBalance = useCallback(async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return;
+    const { data } = await supabase.from("wallets").select("balance").eq("user_id", auth.user.id).maybeSingle();
+    setBalance(Number(data?.balance ?? 0));
   }, []);
 
+  useEffect(() => { void loadBalance(); }, [loadBalance]);
+
   const amt = Number(amount) || 0;
-  const fee = Math.round(amt * FEE);
-  const net = amt - fee;
+  const { fee, net } = withdrawalAmounts(amt);
 
   async function submit() {
-    if (amt < 3000) return toast.error("Montant minimum : 3 000 FCFA");
+    if (busy) return;
+    if (amt < WITHDRAWAL_MINIMUM) return toast.error(`Montant minimum : ${WITHDRAWAL_MINIMUM.toLocaleString("fr-FR")} FCFA`);
+    if (amt > WITHDRAWAL_DAILY_CAP) return toast.error("Plafond : 90 000 FCFA par jour");
     if (amt > balance) return toast.error("Solde insuffisant");
-    if (!destination.trim()) return toast.error("Numéro Mobile Money obligatoire");
-    setLoading(true);
-    const { error } = await supabase.rpc("request_withdrawal", {
-      _amount: amt, _method: method, _destination: destination.trim(),
-    });
-    setLoading(false);
-    if (error) return toast.error(error.message);
-    celebrate(); toast.success("Demande envoyée 🎉 Traitement sous 24h");
-    navigate({ to: "/wallet" });
+    if (!/^\+?[0-9]{8,15}$/.test(destination)) return toast.error("Saisissez le numéro international du bénéficiaire");
+    if (!options.network) return toast.error("Aucun opérateur disponible pour ce pays");
+    if (!/^[0-9]{4}$/.test(pin)) return toast.error("Saisissez votre PIN à 4 chiffres");
+    setBusy(true);
+    requestId.current ??= crypto.randomUUID();
+    try {
+      const result = await start({ data: { amount: amt, destination, country: options.country, method: options.network, pin, requestId: requestId.current } });
+      if (!result.ok) {
+        toast.error("error" in result && result.error ? result.error : "Retrait non abouti");
+        if (result.status === "FAILED" || result.status === "REJECTED") requestId.current = null;
+        await loadBalance();
+        return;
+      }
+      setPendingId(result.id);
+      if (result.status === "SUCCESS") {
+        setConfirmed(true);
+        setPin("");
+        celebrate();
+        toast.success("Retrait confirmé par SasPay");
+        await loadBalance();
+      } else {
+        toast.info("message" in result && result.message ? result.message : "Payout transmis. Vérifiez son statut réel avant toute nouvelle demande.");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Retrait momentanément indisponible");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verify() {
+    if (!pendingId || busy) return;
+    setBusy(true);
+    try {
+      const result = await check({ data: { id: pendingId } });
+      if (result.status === "SUCCESS") {
+        setConfirmed(true);
+        setPin("");
+        celebrate();
+        toast.success("Retrait confirmé par SasPay");
+        await loadBalance();
+      } else if (result.status === "FAILED") {
+        requestId.current = null;
+        setPendingId(null);
+        toast.error("error" in result && result.error ? result.error : "Retrait non abouti");
+        await loadBalance();
+      } else if (result.status === "VERIFICATION_FAILED") {
+        toast.error("error" in result && result.error ? result.error : "Vérification non conforme");
+      } else {
+        toast.info("Le payout est encore en cours. Aucun doublon n’a été créé.");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Vérification impossible");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="min-h-screen px-4 py-6 max-w-2xl mx-auto">
+    <div className="mx-auto max-w-2xl px-4 py-6 pb-24">
       <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Retour
+        <ArrowLeft className="h-4 w-4" /> Retour au tableau de bord
       </Link>
-      <h1 className="mt-4 font-display text-3xl font-extrabold">💳 Retirer de l'argent</h1>
+      <div className="mt-5 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-success">Payout SasPay</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold">Retirer votre solde</h1>
+        </div>
+        <WalletCards className="h-8 w-8 text-primary" />
+      </div>
 
-      <div className="mt-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 p-5 text-white">
+      <div className="mt-5 rounded-2xl border border-primary/30 bg-hero p-5 text-primary-foreground shadow-elegant">
         <div className="text-xs uppercase tracking-widest opacity-80">Solde disponible</div>
-        <div className="mt-1 text-3xl font-extrabold">{balance.toLocaleString("fr-FR")} FCFA</div>
+        <div className="mt-1 font-display text-3xl font-extrabold">{balance.toLocaleString("fr-FR")} FCFA</div>
+        <div className="mt-3 text-xs opacity-80">Plafond quotidien : {WITHDRAWAL_DAILY_CAP.toLocaleString("fr-FR")} FCFA · Frais : 3 %</div>
       </div>
 
-      <div className="mt-6 space-y-4">
-        <div>
-          <label className="text-sm font-semibold">Montant (FCFA)</label>
-          <input type="number" inputMode="numeric" min={3000} value={amount} onChange={(e) => setAmount(e.target.value)}
-            placeholder="Ex: 10000" className="mt-2 w-full rounded-xl border border-border bg-card px-4 py-3 text-lg font-bold" />
-          <div className="mt-1 text-xs text-muted-foreground">Minimum 3 000 FCFA</div>
-        </div>
+      {confirmed ? (
+        <section className="mt-6 rounded-2xl border border-success/40 bg-success/10 p-6 text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
+          <h2 className="mt-3 text-xl font-bold">Retrait confirmé</h2>
+          <p className="mt-2 text-sm text-muted-foreground">SasPay a confirmé le statut, le montant net, la devise et la référence du payout.</p>
+          <button onClick={() => { setConfirmed(false); setPendingId(null); requestId.current = null; setAmount("1000"); }} className="mt-5 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">Faire un autre retrait</button>
+        </section>
+      ) : (
+        <div className="mt-6 space-y-4">
+          <label className="block text-sm font-semibold">Montant débité (FCFA)
+            <input type="number" inputMode="numeric" min={WITHDRAWAL_MINIMUM} max={WITHDRAWAL_DAILY_CAP} value={amount} disabled={!!pendingId}
+              onChange={(e) => { setAmount(e.target.value); requestId.current = null; }}
+              className="mt-2 w-full rounded-xl border border-border bg-card px-4 py-3 text-lg font-bold" />
+          </label>
 
-        <div>
-          <label className="text-sm font-semibold">Méthode de retrait</label>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {METHODS.map((m) => (
-              <button key={m.id} onClick={() => setMethod(m.id)}
-                className={`rounded-xl p-3 text-left transition ${method === m.id ? `bg-gradient-to-br ${m.color} text-white shadow-elegant` : "border border-border bg-card/60 hover:border-gold/60"}`}>
-                <div className="text-2xl">{m.icon}</div>
-                <div className="text-xs font-semibold mt-1">{m.label}</div>
-              </button>
-            ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold">Pays du bénéficiaire
+              <select aria-label="Pays du retrait" value={options.country} onChange={(e) => { options.changeCountry(e.target.value); requestId.current = null; }} disabled={options.loading || !!pendingId}
+                className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-3 text-sm">
+                {options.countries.map((c) => <option key={c.code} value={c.code}>{c.name} · {c.currency}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-semibold">Opérateur
+              <select aria-label="Opérateur du retrait" value={options.network} onChange={(e) => { options.setNetwork(e.target.value); requestId.current = null; }} disabled={!!pendingId}
+                className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-3 text-sm">
+                {options.availableMethods.length === 0 && <option value="">Aucun opérateur disponible</option>}
+                {options.availableMethods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
           </div>
-        </div>
 
-        <div>
-          <label className="text-sm font-semibold">Numéro Mobile Money</label>
-          <input value={destination} onChange={(e) => setDestination(e.target.value)}
-            placeholder="+225 07 XX XX XX XX" className="mt-2 w-full rounded-xl border border-border bg-card px-4 py-3" />
-        </div>
-
-        {amt > 0 && (
-          <div className="rounded-xl border border-border bg-card/60 p-4 text-sm space-y-1">
-            <Row label="Montant demandé" value={`${amt.toLocaleString("fr-FR")} FCFA`} />
-            <Row label={`Frais (${FEE * 100}%)`} value={`-${fee.toLocaleString("fr-FR")} FCFA`} tone="warn" />
-            <div className="border-t border-border pt-2 mt-2">
-              <Row label="Vous recevez" value={`${net.toLocaleString("fr-FR")} FCFA`} tone="ok" bold />
+          <label className="block text-sm font-semibold">Numéro Mobile Money du bénéficiaire
+            <div className="relative mt-2"><Smartphone className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+              <input value={destination} disabled={!!pendingId} onChange={(e) => { setDestination(e.target.value.replace(/[^0-9+]/g, "").slice(0, 16)); requestId.current = null; }}
+                inputMode="tel" placeholder="Ex : +22787000000" className="w-full rounded-xl border border-border bg-card py-3 pl-10 pr-4" />
             </div>
+          </label>
+
+          <label className="block text-sm font-semibold">PIN de retrait
+            <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} disabled={!!pendingId}
+              type="password" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="••••"
+              className="mt-2 w-full rounded-xl border border-border bg-card px-4 py-3 text-center text-xl tracking-[0.5em]" />
+          </label>
+          <p className="text-xs text-muted-foreground">Le PIN n’est jamais enregistré dans le navigateur. <Link to="/parametres" className="font-semibold text-primary underline">Créer ou modifier mon PIN</Link></p>
+
+          <div className="rounded-xl border border-border bg-card/60 p-4 text-sm">
+            <Row label="Montant débité" value={`${amt.toLocaleString("fr-FR")} FCFA`} />
+            <Row label="Frais ADS (3 %)" value={`-${fee.toLocaleString("fr-FR")} FCFA`} tone="warn" />
+            <div className="mt-2 border-t border-border pt-2"><Row label="Montant envoyé au bénéficiaire" value={`${net.toLocaleString("fr-FR")} ${options.selectedCountry.currency}`} tone="ok" bold /></div>
           </div>
-        )}
 
-        <div className="flex items-center gap-2 text-xs text-emerald-400">
-          <ShieldCheck className="h-4 w-4" /> Paiement sécurisé — Traitement sous 24h
+          <div className="flex items-start gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            <span>Le débit est confirmé uniquement après vérification du statut réel, du montant net, de la devise et de la référence SasPay.</span>
+          </div>
+
+          {pendingId ? (
+            <button onClick={verify} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary py-4 font-bold text-primary disabled:opacity-50">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Vérifier le payout sans créer de doublon
+            </button>
+          ) : (
+            <button onClick={submit} disabled={busy || options.loading || !options.network || amt < WITHDRAWAL_MINIMUM || amt > balance || pin.length !== 4}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 text-base font-extrabold text-primary-foreground shadow-elegant disabled:opacity-50">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} {busy ? "Traitement sécurisé…" : `Confirmer le retrait de ${amt.toLocaleString("fr-FR")} FCFA`}
+            </button>
+          )}
         </div>
-
-        <button onClick={submit} disabled={loading || amt < 3000 || amt > balance}
-          className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 py-4 text-base font-extrabold text-white shadow-elegant disabled:opacity-50">
-          {loading ? "..." : "Valider le retrait"}
-        </button>
-      </div>
+      )}
     </div>
   );
 }
 
 function Row({ label, value, tone, bold }: { label: string; value: string; tone?: "ok" | "warn"; bold?: boolean }) {
-  const color = tone === "ok" ? "text-emerald-400" : tone === "warn" ? "text-orange-400" : "";
-  return (
-    <div className="flex justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={`${color} ${bold ? "font-extrabold text-base" : "font-semibold"}`}>{value}</span>
-    </div>
-  );
+  const color = tone === "ok" ? "text-success" : tone === "warn" ? "text-primary" : "";
+  return <div className="flex justify-between gap-4"><span className="text-muted-foreground">{label}</span><span className={`${color} ${bold ? "font-extrabold" : "font-semibold"} text-right`}>{value}</span></div>;
 }

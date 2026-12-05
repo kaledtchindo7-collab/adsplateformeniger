@@ -28,4 +28,10 @@ describe("vérification stricte SasPay", () => {
     const result = validateSaspaySuccess({ data: { ...success.data, status: "PENDING" } }, expected);
     expect(result).toMatchObject({ ok: false, status: "PENDING" });
   });
+
+  it("applique le même contrôle strict au montant net d’un payout", () => {
+    const payout = { data: { payout_id: "pay_123", status: "SUCCESS", amount: "970.00", currency: "XOF" } };
+    expect(validateSaspaySuccess(payout, { providerId: "pay_123", amount: 970, currency: "XOF" })).toEqual({ ok: true, status: "SUCCESS" });
+    expect(validateSaspaySuccess(payout, { providerId: "pay_123", amount: 1000, currency: "XOF" })).toMatchObject({ ok: false, reason: "AMOUNT_MISMATCH" });
+  });
 });

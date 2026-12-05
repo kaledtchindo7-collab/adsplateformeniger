@@ -1,4 +1,10 @@
 # Corrections ADS
+- [ ] Améliorer l’accueil officiel avec une UX/UI mobile soignée, la vision de Khaled et des informations vérifiables.
+- [ ] Brancher les retraits automatiques SasPay multi-pays avec plafond de 90 000 FCFA/jour, frais de 3 %, PIN et vérification Payout.
+- [ ] Afficher les pays et opérateurs de paiement réellement disponibles dans les dépôts et achats boutiques.
+- [ ] Finaliser les notifications vendeurs pour commandes, avis et questions.
+- [ ] Publier automatiquement les produits dans la boutique du vendeur, sans fausse validation ni doublon.
+- [ ] Après vérification du parcours, exécuter le virement réel de test autorisé de 1 000 FCFA vers l’Airtel Niger +22787379715, puis vérifier son statut réel.
 - [ ] Priorité 2 : finaliser le multi-paiement SasPay (dépôts, achats, retraits, pays, OTP, reprise et vérification stricte), sans transaction réelle.
 - [ ] Phase 1 : boutiques publiques isolées, contact WhatsApp et espace Ma Boutique avec partage, QR et personnalisation.
 - [ ] Phase 5 : accueil officiel factuel, offres et boutiques réelles, installation mobile.

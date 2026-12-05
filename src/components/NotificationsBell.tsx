@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { getNotificationPreferences, playNotificationSound } from "@/lib/notification-preferences";
 
 interface Notif {
   id: string;
@@ -35,8 +36,11 @@ export function NotificationsBell() {
       .on("postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
         (payload) => {
-          setItems((prev) => [payload.new as Notif, ...prev]);
-          if (typeof window !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(200);
+          const notification = payload.new as Notif;
+          setItems((prev) => [notification, ...prev]);
+          const preferences = getNotificationPreferences();
+          if (preferences.sound) playNotificationSound(notification.type);
+          if (preferences.vibration && typeof window !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(200);
         })
       .subscribe();
     return () => { supabase.removeChannel(ch); };

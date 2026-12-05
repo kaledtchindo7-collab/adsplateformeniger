@@ -30,9 +30,11 @@ export const getSaspayPaymentOptions = createServerFn({ method: "GET" }).handler
   })).filter((c) => /^[A-Z]{2}$/.test(c.code));
   const methods = rowsOf(ratesResponse.json).map((m) => {
     const country = m.country && typeof m.country === "object" ? m.country.iso_code ?? m.country.code : m.country ?? m.country_code ?? m.iso_code;
+    const networkCode = m.network_code ?? m.method ?? m.network ?? m.code;
+    const networkName = m.network_name ?? m.label ?? m.name ?? m.operator ?? networkCode;
     return {
-      id: String(m.method ?? m.network ?? m.code ?? "").toLowerCase(),
-      label: String(m.label ?? m.name ?? m.operator ?? m.method ?? m.network ?? "Mobile Money"),
+      id: String(networkCode ?? "").toLowerCase(),
+      label: String(networkName ?? "Mobile Money"),
       country: String(country ?? "").toUpperCase(),
       active: m.is_active !== false && m.active !== false,
     };
@@ -119,4 +121,56 @@ export const retrySaspayDeposit = createServerFn({ method: "POST" })
     if (!own) return { ok: false as const, error: "Paiement introuvable" };
     const { retryPayment } = await import("./saspay.server");
     return retryPayment("saspay_payments", data.id, data.method);
+  });
+
+export const setWithdrawalPin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    newPin: z.string().regex(/^[0-9]{4}$/),
+    currentPin: z.union([z.string().regex(/^[0-9]{4}$/), z.literal("")]).optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("set_withdrawal_pin", {
+      _new_pin: data.newPin,
+      _current_pin: data.currentPin ? data.currentPin : null,
+    });
+    if (error) return { ok: false as const, error: error.message };
+    return { ok: true as const };
+  });
+
+export const startSaspayWithdrawal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    amount: z.number().int().min(1000).max(90_000),
+    destination: phoneSchema,
+    country: countrySchema,
+    method: networkSchema,
+    pin: z.string().regex(/^[0-9]{4}$/),
+    requestId: z.string().uuid(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: created, error } = await context.supabase.rpc("request_saspay_withdrawal", {
+      _amount: data.amount,
+      _method: data.method,
+      _destination: data.destination,
+      _country: data.country,
+      _pin: data.pin,
+      _request_id: data.requestId,
+    });
+    if (error) return { ok: false as const, status: "REJECTED", error: error.message };
+    const withdrawal = created as { id?: string } | null;
+    if (!withdrawal?.id) return { ok: false as const, status: "REJECTED", error: "Retrait non créé" };
+    const { initializeSaspayPayout } = await import("./saspay.server");
+    const result = await initializeSaspayPayout(withdrawal.id);
+    return { ...result, id: withdrawal.id };
+  });
+
+export const checkSaspayWithdrawal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: own } = await context.supabase.from("withdrawal_requests").select("id").eq("id", data.id).maybeSingle();
+    if (!own) return { ok: false as const, status: "NOT_FOUND", error: "Retrait introuvable" };
+    const { reconcileSaspayPayout } = await import("./saspay.server");
+    return reconcileSaspayPayout(data.id);
   });

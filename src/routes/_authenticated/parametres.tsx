@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { getPushConfiguration, savePushSubscription, deletePushSubscription, testPushNotification } from "@/lib/push.functions";
+import { setWithdrawalPin } from "@/lib/saspay.functions";
 import { getNotificationPreferences, playNotificationSound } from "@/lib/notification-preferences";
 
 export const Route = createFileRoute("/_authenticated/parametres")({
@@ -17,6 +18,10 @@ function SettingsPage() {
   const [push, setPush] = useState(false);
   const [status, setStatus] = useState("Vérification…");
   const [busy, setBusy] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
   useEffect(() => {
     setPreferences(getNotificationPreferences());
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setStatus("Indisponible sur ce navigateur"); return; }
@@ -60,6 +65,19 @@ function SettingsPage() {
     finally { setBusy(false); }
   }
   async function testPush() { setBusy(true); try { await testPushNotification(); toast.success("Test envoyé au téléphone"); } catch (error) { toast.error(error instanceof Error ? error.message : "Test impossible"); } finally { setBusy(false); } }
+  async function savePin() {
+    if (!/^[0-9]{4}$/.test(newPin)) return toast.error("Le nouveau PIN doit contenir 4 chiffres");
+    if (newPin !== confirmPin) return toast.error("Les deux nouveaux PIN ne correspondent pas");
+    if (currentPin && !/^[0-9]{4}$/.test(currentPin)) return toast.error("Le PIN actuel doit contenir 4 chiffres");
+    setPinBusy(true);
+    try {
+      const result = await setWithdrawalPin({ data: { newPin, currentPin: currentPin || undefined } });
+      if (!result.ok) return toast.error(result.error);
+      setCurrentPin(""); setNewPin(""); setConfirmPin("");
+      toast.success("PIN de retrait enregistré");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Enregistrement impossible"); }
+    finally { setPinBusy(false); }
+  }
   return <div className="max-w-2xl mx-auto px-4 py-6 pb-24">
     <Button asChild variant="ghost" className="mb-4"><Link to="/dashboard"><ArrowLeft />Retour</Link></Button>
     <h1 className="font-display text-2xl font-bold">Paramètres et notifications</h1>
@@ -72,6 +90,16 @@ function SettingsPage() {
       <div className="flex items-center justify-between gap-3"><label htmlFor="notification-vibration" className="flex gap-2 items-center"><Vibrate className="h-5 w-5" />Vibration</label><Switch id="notification-vibration" checked={preferences.vibration} onCheckedChange={(value) => updatePreference("vibration", value)} /></div>
       <div className="flex flex-wrap gap-2">{[["sale", "Son vente"], ["gain", "Son gain"], ["message", "Son message"]].map(([type, label]) => <Button key={type} variant="outline" onClick={() => playNotificationSound(type)}><Volume2 />{label}</Button>)}</div>
     </section>
-    <Button asChild variant="outline" className="mt-6"><Link to="/produits">Mes produits</Link></Button>
+    <section className="border-b border-border py-5">
+      <h2 className="font-semibold">PIN de retrait</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Ce code à 4 chiffres protège chaque retrait SasPay. Ne le communiquez à personne.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <input aria-label="PIN actuel" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={currentPin} onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ""))} placeholder="PIN actuel (si déjà créé)" className="rounded-lg border border-border bg-background px-3 py-2 text-sm sm:col-span-2" />
+        <input aria-label="Nouveau PIN" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} placeholder="Nouveau PIN" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+        <input aria-label="Confirmer le nouveau PIN" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ""))} placeholder="Confirmer le PIN" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+      </div>
+      <Button className="mt-3" onClick={savePin} disabled={pinBusy || newPin.length !== 4 || confirmPin.length !== 4}>{pinBusy && <Loader2 className="animate-spin" />}Enregistrer le PIN</Button>
+    </section>
+    <div className="mt-6 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/produits">Mes produits</Link></Button><Button asChild variant="outline"><Link to="/retrait">Faire un retrait</Link></Button></div>
   </div>;
 }
