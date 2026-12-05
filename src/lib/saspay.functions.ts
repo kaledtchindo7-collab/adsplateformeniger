@@ -132,7 +132,7 @@ export const setWithdrawalPin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("set_withdrawal_pin", {
       _new_pin: data.newPin,
-      _current_pin: data.currentPin ? data.currentPin : null,
+      ...(data.currentPin ? { _current_pin: data.currentPin } : {}),
     });
     if (error) return { ok: false as const, error: error.message };
     return { ok: true as const };

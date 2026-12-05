@@ -253,8 +253,10 @@ async function failPayout(localId: string, reason: string, providerStatus = "FAI
   if (error) console.error("SasPay withdrawal refund failed");
 }
 
+export type SaspayPayoutResult = { ok: boolean; status: string; error?: string; message?: string };
+
 /** Initialize a payout once, using the withdrawal UUID as its stable idempotency key. */
-export async function initializeSaspayPayout(localId: string) {
+export async function initializeSaspayPayout(localId: string): Promise<SaspayPayoutResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin.from("withdrawal_requests").select("*").eq("id", localId).maybeSingle();
   const withdrawal = data as any;
@@ -305,7 +307,7 @@ export async function initializeSaspayPayout(localId: string) {
 }
 
 /** A payout completes only after exact SUCCESS, net amount, currency and provider reference checks. */
-export async function reconcileSaspayPayout(localId: string) {
+export async function reconcileSaspayPayout(localId: string): Promise<SaspayPayoutResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin.from("withdrawal_requests").select("*").eq("id", localId).maybeSingle();
   const withdrawal = data as any;
