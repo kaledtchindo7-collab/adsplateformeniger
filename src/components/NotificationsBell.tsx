@@ -1,110 +1,69 @@
-import { useEffect, useState } from "react";
-import { Bell } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
-import { getNotificationPreferences, playNotificationSound } from "@/lib/notification-preferences";
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-interface Notif {
-  id: string;
-  type: string;
-  title: string;
-  body: string | null;
-  link: string | null;
-  read: boolean;
-  created_at: string;
-}
+firebase.initializeApp({
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  messagingSenderId: "...",
+  appId: "...",
+});
+const messaging = firebase.messaging();
 
-export function NotificationsBell() {
-  const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Notif[]>([]);
+// Notification reçue en arrière-plan (message de type "data")
+messaging.onBackgroundMessage((payload) => {
+  const d = payload.data || {};
+  self.registration.showNotification(d.title || "ADS", {
+    body: d.body || "",
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    data: { url: d.url || "/" },
+  });
+});
 
-  useEffect(() => {
-    if (!user) return;
-    async function load() {
-      const { data } = await supabase
-        .from("notifications")
-        .select("id,type,title,body,link,read,created_at")
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false })
-        .limit(30);
-      setItems((data ?? []) as Notif[]);
-    }
-    load();
-    const ch = supabase
-      .channel(`notifs-${user.id}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        (payload) => {
-          const notification = payload.new as Notif;
-          setItems((prev) => [notification, ...prev]);
-          const preferences = getNotificationPreferences();
-          if (preferences.sound) playNotificationSound(notification.type);
-          if (preferences.vibration && typeof window !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(200);
-        })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [user]);
-
-  if (!user) return null;
-  const unread = items.filter((n) => !n.read).length;
-
-  async function markAllRead() {
-    if (!user) return;
-    await supabase.from("notifications").update({ read: true }).eq("user_id", user.id).eq("read", false);
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-  }
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border hover:bg-accent"
-        aria-label="Notifications"
-      >
-        <Bell className="h-4 w-4" />
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold grid place-items-center px-1">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 rounded-xl border border-border bg-card shadow-elegant z-50 max-h-96 overflow-y-auto">
-          <div className="flex items-center justify-between p-3 border-b border-border">
-            <div className="font-semibold text-sm">Notifications</div>
-            {unread > 0 && (
-              <button onClick={markAllRead} className="text-xs text-muted-foreground hover:underline">
-                Tout marquer lu
-              </button>
-            )}
-          </div>
-          {items.length === 0 ? (
-            <div className="p-6 text-center text-xs text-muted-foreground">Aucune notification</div>
-          ) : (
-            <div className="divide-y divide-border/60">
-              {items.map((n) => (
-                <a
-                  key={n.id}
-                  href={n.link ?? "#"}
-                  className={`block p-3 hover:bg-accent transition ${!n.read ? "bg-gold/5" : ""}`}
-                >
-                  <div className="flex items-start gap-2">
-                    {!n.read && <span className="mt-1.5 h-2 w-2 rounded-full bg-gold shrink-0" />}
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm">{n.title}</div>
-                      {n.body && <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.body}</div>}
-                      <div className="text-[10px] text-muted-foreground mt-1">
-                        {new Date(n.created_at).toLocaleString("fr-FR")}
-                      </div>
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+// Clic sur la notification : ouvre l'app
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) { c.navigate(url); return c.focus(); }
+      }
+      return clients.openWindow(url);
+    })
   );
-}
+});
+
+/* ---- Cache (identique à la version précédente) ---- */
+const VERSION = "ads-v2";
+const STATIC_CACHE = `static-${VERSION}`;
+const OFFLINE_URL = "/offline.html";
+const NEVER_CACHE = ["/api", "/admin", "/wallet", "/auth", "/login", "supabase.co", "functions", "verzapay", "ligdicash", "cinetpay", "fedapay", "googleapis.com", "firebase"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, "/icon-192.png", "/icon-512.png"])));
+  self.skipWaiting();
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (NEVER_CACHE.some((p) => req.url.includes(p))) return;
+  if (req.mode === "navigate") {
+    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    return;
+  }
+  if (/\.(js|css|png|jpg|jpeg|webp|svg|woff2?)$/.test(url.pathname)) {
+    event.respondWith(caches.open(STATIC_CACHE).then(async (cache) => {
+      const cached = await cache.match(req);
+      const fresh = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => cached);
+      return cached || fresh;
+    }));
+  }
+});
