@@ -1,0 +1,60 @@
+import { CheckCircle2, Circle, ShieldCheck } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+
+type Shop = {
+  name?: string | null;
+  description?: string | null;
+  logo_url?: string | null;
+  banner_url?: string | null;
+  city?: string | null;
+  whatsapp?: string | null;
+  delivery_policy?: string | null;
+  verified?: boolean | null;
+};
+
+export function ShopProfileProgress({ shop, editTo = "/dashboard" }: { shop: Shop; editTo?: string }) {
+  const steps = [
+    { label: "Nom de la boutique", done: !!shop.name },
+    { label: "Description (ce que vous vendez)", done: !!shop.description && shop.description.length >= 40 },
+    { label: "Logo", done: !!shop.logo_url },
+    { label: "Bannière de couverture", done: !!shop.banner_url },
+    { label: "Ville", done: !!shop.city },
+    { label: "Numéro WhatsApp", done: !!shop.whatsapp },
+    { label: "Politique de livraison et retours", done: !!shop.delivery_policy },
+    { label: "Identité vérifiée", done: !!shop.verified },
+  ];
+  const done = steps.filter((s) => s.done).length;
+  const percent = Math.round((done / steps.length) * 100);
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-success" />
+          <h3 className="font-semibold">Profil de la boutique</h3>
+        </div>
+        <span className="font-display text-lg font-extrabold text-primary">{percent}%</span>
+      </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Un profil complet inspire confiance et vous aide à vendre davantage.
+      </p>
+      <ul className="mt-4 space-y-2">
+        {steps.map((s) => (
+          <li key={s.label} className="flex items-center gap-2 text-sm">
+            {s.done ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" /> : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />}
+            <span className={s.done ? "text-muted-foreground line-through" : ""}>{s.label}</span>
+          </li>
+        ))}
+      </ul>
+      {percent < 100 && (
+        <Button size="sm" className="mt-4 w-full" asChild>
+          <Link to={editTo}>Compléter mon profil</Link>
+        </Button>
+      )}
+    </section>
+  );
+}
