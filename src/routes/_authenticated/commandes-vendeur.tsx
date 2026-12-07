@@ -1,13 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowLeft, MapPin, Phone, MessageCircle } from "lucide-react";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Copy, FileText, MapPin, MessageCircle, Package, Phone, RefreshCw, ShieldAlert, User } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated/commandes-vendeur")({
   head: () => ({ meta: [
     { title: "Commandes à livrer — ADS Niger" },
     { name: "description", content: "Suivez les commandes de vos produits physiques et les adresses de livraison." },
+    { name: "robots", content: "noindex" },
     { property: "og:title", content: "Commandes à livrer — ADS Niger" },
     { property: "og:description", content: "Commandes vendeur et détails de livraison." },
   ] }),
@@ -17,57 +21,154 @@ export const Route = createFileRoute("/_authenticated/commandes-vendeur")({
 type Delivery = { city?: string; address?: string; phone?: string; notes?: string; guest_name?: string };
 interface Row { id: string; order_number: string; amount: number; seller_share: number; delivery_fee: number; delivery: Delivery | null; created_at: string; product_id: string }
 
+const fcfa = (n: number) => `${Number(n).toLocaleString("fr-FR")} FCFA`;
+
+/** Numéro au format international sans « + » (227 ajouté aux numéros locaux à 8 chiffres), ou null s'il est invalide. */
+function intlPhone(raw?: string | null) {
+  let v = (raw ?? "").replace(/\D/g, "");
+  if (v.startsWith("00")) v = v.slice(2);
+  if (/^\d{8}$/.test(v)) v = `227${v}`;
+  return /^[1-9]\d{7,14}$/.test(v) ? v : null;
+}
+
+async function copyAddress(d: Delivery) {
+  const text = [d.guest_name, [d.city, d.address].filter(Boolean).join(" — "), d.phone].filter(Boolean).join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success("Adresse copiée");
+  } catch {
+    toast.error("Copie impossible sur ce navigateur");
+  }
+}
+
 function SellerOrders() {
+  const router = useRouter();
   const { user } = useAuth();
+  const userId = user?.id;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [titles, setTitles] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setFailed(false);
+    const { data, error } = await supabase
+      .from("orders")
+      .select("id,order_number,amount,seller_share,delivery_fee,delivery,created_at,product_id")
+      .eq("seller_id", userId)
+      .not("delivery", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) {
+      console.error(error);
+      setFailed(true);
+      setRows([]);
+      return;
+    }
+    const list = ((data ?? []) as unknown as Row[]).filter((r) => r.delivery?.city);
+    setRows(list);
+    const ids = [...new Set(list.map((r) => r.product_id))];
+    if (ids.length) {
+      const { data: p } = await supabase.from("products").select("id,title").in("id", ids);
+      setTitles(Object.fromEntries((p ?? []).map((x) => [x.id, x.title])));
+    }
+  }, [userId]);
 
   useEffect(() => {
-    if (!user) return;
-    (async () => {
-      const { data } = await supabase.from("orders").select("id,order_number,amount,seller_share,delivery_fee,delivery,created_at,product_id")
-        .eq("seller_id", user.id).not("delivery", "is", null).order("created_at", { ascending: false }).limit(100);
-      const list = ((data ?? []) as unknown as Row[]).filter((r) => r.delivery?.city);
-      setRows(list);
-      const ids = [...new Set(list.map((r) => r.product_id))];
-      if (ids.length) {
-        const { data: p } = await supabase.from("products").select("id,title").in("id", ids);
-        setTitles(Object.fromEntries((p ?? []).map((x) => [x.id, x.title])));
-      }
-    })();
-  }, [user]);
+    void load();
+  }, [load]);
+
+  const goBack = () => (window.history.length > 1 ? router.history.back() : router.navigate({ to: "/dashboard" }));
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-2 mb-6">
-        <button onClick={() => window.history.back()} aria-label="Retour" className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card"><ArrowLeft className="h-5 w-5" /></button>
-        <h1 className="font-display text-2xl font-extrabold">Commandes à livrer</h1>
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <div className="mb-6 flex items-center gap-3">
+        <Button type="button" variant="outline" size="icon" aria-label="Retour" onClick={goBack}><ArrowLeft /></Button>
+        <div>
+          <h1 className="font-display text-2xl font-extrabold">Commandes à livrer</h1>
+          {rows && !failed && rows.length > 0 && (
+            <p className="text-sm text-muted-foreground">{rows.length} commande{rows.length > 1 ? "s" : ""}</p>
+          )}
+        </div>
       </div>
-      {rows === null ? <p className="text-sm text-muted-foreground">Chargement…</p> : rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Aucune commande à livrer pour le moment.</div>
+
+      <p className="mb-6 flex items-start gap-2 rounded-lg border border-border bg-secondary/50 p-3 text-xs leading-relaxed text-muted-foreground">
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        Les coordonnées de vos clients sont confidentielles. Utilisez-les uniquement pour livrer la commande et ne les partagez qu'avec votre livreur.
+      </p>
+
+      {rows === null ? (
+        <div className="grid gap-3" role="status" aria-label="Chargement des commandes">
+          {[0, 1].map((i) => (
+            <div key={i} className="space-y-3 rounded-xl border border-border bg-card p-4">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3 w-1/3" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : failed ? (
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-6 text-center text-sm">
+          <p>Impossible de charger les commandes.</p>
+          <Button type="button" variant="outline" className="mt-4" onClick={() => { setRows(null); void load(); }}>
+            <RefreshCw className="h-4 w-4" />Réessayer
+          </Button>
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border p-10 text-center">
+          <Package className="mx-auto mb-3 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Aucune commande à livrer pour le moment.</p>
+        </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
           {rows.map((r) => {
             const d = r.delivery!;
-            const tel = (d.phone ?? "").replace(/\D/g, "");
-            const wa = tel.length === 8 ? `227${tel}` : tel;
+            const num = intlPhone(d.phone);
+            const message = encodeURIComponent(`Bonjour, je vous contacte au sujet de votre commande n° ${r.order_number} sur ADS Niger.`);
             return (
-              <div key={r.id} className="rounded-xl border border-border bg-card/60 p-4 space-y-2 text-sm">
-                <div className="flex justify-between gap-2"><span className="font-bold">{titles[r.product_id] ?? "Produit"}</span><span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("fr-FR")}</span></div>
-                {d.guest_name && <div>👤 {d.guest_name}</div>}
-                <div className="flex gap-2"><MapPin className="h-4 w-4 shrink-0" /> {d.city} — {d.address}</div>
-                <div className="flex gap-2"><Phone className="h-4 w-4 shrink-0" /> {d.phone}</div>
-                {d.notes && <div className="text-muted-foreground">📝 {d.notes}</div>}
-                <div className="text-xs text-muted-foreground">Total payé {Number(r.amount).toLocaleString("fr-FR")} FCFA · dont livraison {Number(r.delivery_fee).toLocaleString("fr-FR")} · votre gain {Number(r.seller_share).toLocaleString("fr-FR")} FCFA</div>
-                <div className="flex gap-2 pt-1">
-                  <a href={`tel:${d.phone}`} className="flex-1 rounded-lg border border-border py-2 text-center font-semibold">Appeler</a>
-                  <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 font-semibold text-primary-foreground"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+              <article key={r.id} className="space-y-4 rounded-xl border border-border bg-card p-4 text-sm shadow-sm">
+                <header className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="break-words font-semibold">{titles[r.product_id] ?? "Produit"}</h2>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Commande n° {r.order_number}</p>
+                  </div>
+                  <time dateTime={r.created_at} className="shrink-0 text-xs text-muted-foreground">
+                    {new Date(r.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
+                  </time>
+                </header>
+
+                <dl className="space-y-2">
+                  {d.guest_name && (
+                    <div className="flex gap-2"><dt className="sr-only">Client</dt><User className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><dd className="break-words">{d.guest_name}</dd></div>
+                  )}
+                  <div className="flex gap-2"><dt className="sr-only">Adresse</dt><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><dd className="break-words">{d.city}{d.address ? ` — ${d.address}` : ""}</dd></div>
+                  <div className="flex gap-2"><dt className="sr-only">Téléphone</dt><Phone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><dd className="break-words">{d.phone || "Non renseigné"}</dd></div>
+                  {d.notes && (
+                    <div className="flex gap-2"><dt className="sr-only">Remarques</dt><FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><dd className="whitespace-pre-wrap break-words text-muted-foreground">{d.notes}</dd></div>
+                  )}
+                </dl>
+
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-secondary/50 p-3 text-center">
+                  <div><div className="text-[11px] uppercase tracking-wide text-muted-foreground">Montant</div><div className="mt-0.5 text-xs font-semibold tabular-nums sm:text-sm">{fcfa(r.amount)}</div></div>
+                  <div><div className="text-[11px] uppercase tracking-wide text-muted-foreground">Livraison</div><div className="mt-0.5 text-xs font-semibold tabular-nums sm:text-sm">{fcfa(r.delivery_fee)}</div></div>
+                  <div><div className="text-[11px] uppercase tracking-wide text-muted-foreground">Votre gain</div><div className="mt-0.5 text-xs font-semibold tabular-nums text-success sm:text-sm">{fcfa(r.seller_share)}</div></div>
                 </div>
-              </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {num && (
+                    <>
+                      <Button asChild variant="outline" className="flex-1"><a href={`tel:+${num}`}><Phone className="h-4 w-4" />Appeler</a></Button>
+                      <Button asChild className="flex-1"><a href={`https://wa.me/${num}?text=${message}`} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button>
+                    </>
+                  )}
+                  <Button type="button" variant="ghost" size="icon" aria-label="Copier l'adresse de livraison" title="Copier l'adresse" onClick={() => copyAddress(d)}><Copy /></Button>
+                </div>
+              </article>
             );
           })}
         </div>
       )}
-    </div>
+    </main>
   );
-}
+         }
