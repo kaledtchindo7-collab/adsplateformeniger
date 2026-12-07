@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Copy, FileText, MapPin, MessageCircle, Package, Phone, RefreshCw, ShieldAlert, User } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, CheckCircle2, Copy, FileText, MapPin, MessageCircle, Package, Phone, RefreshCw, ShieldAlert, User } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -19,7 +19,8 @@ export const Route = createFileRoute("/_authenticated/commandes-vendeur")({
 });
 
 type Delivery = { city?: string; address?: string; phone?: string; notes?: string; guest_name?: string };
-interface Row { id: string; order_number: string; amount: number; seller_share: number; delivery_fee: number; delivery: Delivery | null; created_at: string; product_id: string }
+type Status = "paid" | "delivered";
+interface Row { id: string; order_number: string; status: Status; amount: number; seller_share: number; delivery_fee: number; delivery: Delivery | null; created_at: string; product_id: string }
 
 const fcfa = (n: number) => `${Number(n).toLocaleString("fr-FR")} FCFA`;
 
@@ -48,14 +49,16 @@ function SellerOrders() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState<Status>("paid");
 
   const load = useCallback(async () => {
     if (!userId) return;
     setFailed(false);
     const { data, error } = await supabase
       .from("orders")
-      .select("id,order_number,amount,seller_share,delivery_fee,delivery,created_at,product_id")
+      .select("id,order_number,status,amount,seller_share,delivery_fee,delivery,created_at,product_id")
       .eq("seller_id", userId)
+      .in("status", ["paid", "delivered"])
       .not("delivery", "is", null)
       .order("created_at", { ascending: false })
       .limit(100);
@@ -78,24 +81,45 @@ function SellerOrders() {
     void load();
   }, [load]);
 
+  const counts = useMemo(() => ({
+    paid: rows?.filter((r) => r.status === "paid").length ?? 0,
+    delivered: rows?.filter((r) => r.status === "delivered").length ?? 0,
+  }), [rows]);
+  const visible = useMemo(() => (rows ?? []).filter((r) => r.status === tab), [rows, tab]);
+
   const goBack = () => (window.history.length > 1 ? router.history.back() : router.navigate({ to: "/dashboard" }));
+
+  const tabs: { key: Status; label: string; count: number }[] = [
+    { key: "paid", label: "À livrer", count: counts.paid },
+    { key: "delivered", label: "Livrées", count: counts.delivered },
+  ];
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <div className="mb-6 flex items-center gap-3">
         <Button type="button" variant="outline" size="icon" aria-label="Retour" onClick={goBack}><ArrowLeft /></Button>
-        <div>
-          <h1 className="font-display text-2xl font-extrabold">Commandes à livrer</h1>
-          {rows && !failed && rows.length > 0 && (
-            <p className="text-sm text-muted-foreground">{rows.length} commande{rows.length > 1 ? "s" : ""}</p>
-          )}
-        </div>
+        <h1 className="font-display text-2xl font-extrabold">Commandes</h1>
       </div>
 
-      <p className="mb-6 flex items-start gap-2 rounded-lg border border-border bg-secondary/50 p-3 text-xs leading-relaxed text-muted-foreground">
+      <p className="mb-5 flex items-start gap-2 rounded-lg border border-border bg-secondary/50 p-3 text-xs leading-relaxed text-muted-foreground">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         Les coordonnées de vos clients sont confidentielles. Utilisez-les uniquement pour livrer la commande et ne les partagez qu'avec votre livreur.
       </p>
+
+      <div className="mb-5 flex gap-2" role="tablist" aria-label="Statut des commandes">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"}`}
+          >
+            {t.label}{rows ? ` (${t.count})` : ""}
+          </button>
+        ))}
+      </div>
 
       {rows === null ? (
         <div className="grid gap-3" role="status" aria-label="Chargement des commandes">
@@ -115,14 +139,16 @@ function SellerOrders() {
             <RefreshCw className="h-4 w-4" />Réessayer
           </Button>
         </div>
-      ) : rows.length === 0 ? (
+      ) : visible.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center">
           <Package className="mx-auto mb-3 h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">Aucune commande à livrer pour le moment.</p>
+          <p className="text-sm text-muted-foreground">
+            {tab === "paid" ? "Aucune commande à livrer pour le moment." : "Aucune commande livrée pour le moment."}
+          </p>
         </div>
       ) : (
         <div className="grid gap-4">
-          {rows.map((r) => {
+          {visible.map((r) => {
             const d = r.delivery!;
             const num = intlPhone(d.phone);
             const message = encodeURIComponent(`Bonjour, je vous contacte au sujet de votre commande n° ${r.order_number} sur ADS Niger.`);
@@ -133,9 +159,16 @@ function SellerOrders() {
                     <h2 className="break-words font-semibold">{titles[r.product_id] ?? "Produit"}</h2>
                     <p className="mt-0.5 text-xs text-muted-foreground">Commande n° {r.order_number}</p>
                   </div>
-                  <time dateTime={r.created_at} className="shrink-0 text-xs text-muted-foreground">
-                    {new Date(r.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
-                  </time>
+                  <div className="shrink-0 text-right">
+                    <time dateTime={r.created_at} className="block text-xs text-muted-foreground">
+                      {new Date(r.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
+                    </time>
+                    {r.status === "delivered" && (
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />Livrée
+                      </span>
+                    )}
+                  </div>
                 </header>
 
                 <dl className="space-y-2">
@@ -171,4 +204,4 @@ function SellerOrders() {
       )}
     </main>
   );
-         }
+    }
