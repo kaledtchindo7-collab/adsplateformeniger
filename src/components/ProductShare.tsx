@@ -34,7 +34,7 @@ async function copyText(text: string) {
 export function ProductShare({ id, title, price }: { id: string; title: string; price: number }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

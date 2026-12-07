@@ -1,4 +1,5 @@
 # Corrections ADS
+- [ ] Demande actuelle : moderniser la présentation publique, le catalogue et les vitrines boutiques ; vérifier ordinateur/mobile sans modifier les paiements.
 - [ ] Améliorer l’accueil officiel avec une UX/UI mobile soignée, la vision de Khaled et des informations vérifiables.
 - [ ] Brancher les retraits automatiques SasPay multi-pays avec plafond de 90 000 FCFA/jour, frais de 3 %, PIN et vérification Payout.
 - [ ] Afficher les pays et opérateurs de paiement réellement disponibles dans les dépôts et achats boutiques.

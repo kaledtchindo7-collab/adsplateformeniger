@@ -234,3 +234,10 @@
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Editorial commerce: image-led masthead and restrained storefronts. */
+.commerce-hero-shade { background: linear-gradient(90deg, var(--background) 0%, color-mix(in oklab, var(--background) 94%, transparent) 25%, color-mix(in oklab, var(--background) 32%, transparent) 65%, transparent 100%); }
+@media (max-width: 639px) {
+  .commerce-hero > img { object-position: 62% center; }
+  .commerce-hero-shade { background: color-mix(in oklab, var(--background) 78%, transparent); }
+}

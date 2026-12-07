@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { createFileRoute, notFound, Link, useRouter } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ArrowLeft, Store, MapPin, MessageCircle, Share2, Search, BadgeCheck, CalendarDays, Package, SearchX } from 'lucide-react';
+import { ArrowLeft, Store, MapPin, MessageCircle, Share2, Search, BadgeCheck, CalendarDays, Package, SearchX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { catalogQuery } from '@/lib/shops.queries';
 import { belongsToShop, whatsappNumber } from '@/lib/shop-policy';
 import { ProductTile } from '@/components/ShopCatalog';
@@ -22,7 +23,7 @@ export const Route = createFileRoute('/boutique/$slug')({
     { property: 'og:title', content: `${loaderData?.name ?? 'Boutique'} — ADS Niger` },
     { property: 'og:description', content: loaderData?.description || 'Produits et contact du vendeur sur ADS Niger.' },
     { property: 'og:type', content: 'website' },
-    ...(loaderData?.logo_url ? [{ property: 'og:image', content: loaderData.logo_url }] : []),
+    ...(loaderData?.logo_url?.startsWith('https://') ? [{ property: 'og:image', content: loaderData.logo_url }, { name: 'twitter:image', content: loaderData.logo_url }] : []),
     { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
   errorComponent: ({ error, reset }) => <AppErrorState error={error instanceof Error ? error : new Error('Boutique indisponible')} reset={reset} />,
@@ -37,6 +38,7 @@ function ShopPage() {
   const router = useRouter();
   const { data } = useSuspenseQuery(catalogQuery());
   const [query, setQuery] = useState('');
+  const [sharing, setSharing] = useState(false);
   const [type, setType] = useState<TypeFilter>('all');
 
   const shop = data.shops.find(s => s.slug === slug);
@@ -65,15 +67,17 @@ function ShopPage() {
   const since = extra.created_at ? new Date(extra.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null;
 
   async function share() {
+    if (!shop || sharing) return;
+    setSharing(true);
     const url = window.location.href;
     try {
-      if (navigator.share) { await navigator.share({ title: `${shop!.name} — ADS Niger`, url }); return; }
+      if (navigator.share) { await navigator.share({ title: `${shop.name} — ADS Niger`, url }); return; }
       await navigator.clipboard.writeText(url);
       toast.success('Lien de la boutique copié');
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       toast.error('Partage indisponible sur ce navigateur');
-    }
+    } finally { setSharing(false); }
   }
 
   const filters: { key: TypeFilter; label: string }[] = [{ key: 'all', label: 'Tous' }];
@@ -82,9 +86,9 @@ function ShopPage() {
 
   return <div className="ads-surface min-h-screen bg-background pb-20 text-foreground">
     {/* Bannière */}
-    <div className="relative h-36 overflow-hidden bg-primary/10 sm:h-52">
+    <div className="relative h-28 overflow-hidden bg-muted sm:h-44">
       {extra.banner_url && <img src={extra.banner_url} alt="" className="h-full w-full object-cover" />}
-      <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
+      {!extra.banner_url && <div className="absolute inset-0 grid grid-cols-3 gap-1 opacity-50" aria-hidden="true">{products.filter(p => p.image_url).slice(0, 3).map(p => <img key={p.id} src={p.image_url ?? ''} alt="" className="h-full w-full object-cover" />)}</div>}
       <div className="absolute left-4 top-4 sm:left-6">
         <Button variant="secondary" size="icon" aria-label="Retour" className="shadow" onClick={() => window.history.length > 1 ? router.history.back() : router.navigate({ to: '/store' })}><ArrowLeft /></Button>
       </div>
@@ -93,10 +97,10 @@ function ShopPage() {
     {/* En-tête de la boutique */}
     <section className="border-b border-border bg-card">
       <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
-        <div className="-mt-12 flex flex-wrap items-end gap-5 sm:-mt-14">
+        <div className="relative -mt-12 flex flex-wrap items-end gap-5 sm:-mt-14">
           {shop.logo_url
-            ? <img src={shop.logo_url} alt={shop.name} className="h-24 w-24 rounded-2xl border-4 border-card bg-card object-cover shadow-lg sm:h-28 sm:w-28" />
-            : <div className="grid h-24 w-24 place-items-center rounded-2xl border-4 border-card bg-secondary shadow-lg sm:h-28 sm:w-28"><Store className="h-10 w-10 text-success" /></div>}
+            ? <img src={shop.logo_url} alt={shop.name} className="h-24 w-24 rounded-lg border-4 border-card bg-card object-cover shadow-lg sm:h-28 sm:w-28" />
+            : <div className="grid h-24 w-24 place-items-center rounded-lg border-4 border-card bg-secondary shadow-lg sm:h-28 sm:w-28"><Store className="h-10 w-10 text-success" /></div>}
         </div>
 
         <div className="mt-4 min-w-0">
@@ -114,7 +118,7 @@ function ShopPage() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             {wa && <Button asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour, je vous contacte au sujet de votre boutique ${shop.name}.`)}`}><MessageCircle />Contacter sur WhatsApp</a></Button>}
-            <Button variant="outline" onClick={share}><Share2 />Partager la boutique</Button>
+            <Button variant="outline" disabled={sharing} onClick={share}>{sharing ? <Loader2 className="animate-spin" /> : <Share2 />}Partager la boutique</Button>
           </div>
         </div>
       </div>
@@ -134,7 +138,7 @@ function ShopPage() {
       {products.length > 0 && <div className="mb-6 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             type="search"
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -144,8 +148,8 @@ function ShopPage() {
           />
         </div>
         {filters.length > 1 && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par type">
-          {filters.map(f => <button key={f.key} type="button" onClick={() => setType(f.key)} aria-pressed={type === f.key}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${type === f.key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:border-primary/60'}`}>{f.label}</button>)}
+          {filters.map(f => <Button variant={type === f.key ? 'default' : 'outline'} key={f.key} type="button" onClick={() => setType(f.key)} aria-pressed={type === f.key}
+            className="h-10">{f.label}</Button>)}
         </div>}
       </div>}
 

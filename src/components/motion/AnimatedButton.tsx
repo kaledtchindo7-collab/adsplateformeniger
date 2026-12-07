@@ -1,9 +1,10 @@
 import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Props = HTMLMotionProps<"button"> & {
+type Props = Omit<HTMLMotionProps<"button">, "children"> & {
+  children?: ReactNode;
   /** Ombre colorée sous le bouton (gardée pour compatibilité) */
   glow?: boolean;
   /** Affiche un indicateur et bloque les clics */
