@@ -1,22 +1,21 @@
 {
+  "id": "/",
   "name": "ADS — Apprendre Entreprendre Gagner Réussir",
   "short_name": "ADS",
   "description": "La plateforme africaine pour apprendre, entreprendre, gagner et réussir.",
+  "lang": "fr",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0c1430",
   "theme_color": "#0c1430",
-  "orientation": "portrait",
+  "categories": ["business", "finance", "education"],
   "icons": [
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     }
