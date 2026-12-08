@@ -2033,6 +2033,17 @@ export type Database = {
         Args: { _delta: number; _reason: string; _user_id: string }
         Returns: Json
       }
+      admin_send_notification: {
+        Args: {
+          _audience: string
+          _body?: string
+          _link?: string
+          _title?: string
+          _type?: string
+          _user_id?: string
+        }
+        Returns: number
+      }
       ajouter_au_panier: {
         Args: { p_product: string; p_qte?: number }
         Returns: undefined
