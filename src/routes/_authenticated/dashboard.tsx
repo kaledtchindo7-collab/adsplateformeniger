@@ -394,34 +394,6 @@ function Dashboard() {
   );
 }
 
-function MiniStat({ label, value, tint, small }: { label: string; valuName="h-5 w-5" />} label="Profil" />
-        </div>
-      </nav>
-
-      {/* Popup QR */}
-      {showQr && refLink && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setShowQr(false)}>
-          <div className="relative bg-white rounded-2xl p-6 max-w-xs w-full text-center" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setShowQr(false)} className="absolute top-2 right-2 text-gray-500 hover:text-black">
-              <X className="h-5 w-5" />
-            </button>
-            <QRCodeSVG value={refLink} size={240} level="H" />
-            <div className="mt-3 font-mono text-lg font-bold text-gray-900">{data.referral_code}</div>
-            <div className="mt-1 text-xs text-gray-600 break-all">{refLink}</div>
-            <div className="mt-4 flex gap-2">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Rejoins-moi sur ADS avec mon code ${data.referral_code} 👉 ${refLink}`)}`}
-                target="_blank" rel="noreferrer"
-                className="flex-1 rounded-lg bg-emerald-600 text-white text-xs font-bold py-2"
-              >Partager WhatsApp</a>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Service({ to, icon, label, bg }: { to: string; icon: React.ReactNode; label: string; bg: string }) {
   return (
     <Link to={to} className="flex flex-col items-center gap-1.5 group">

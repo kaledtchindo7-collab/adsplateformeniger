@@ -21,7 +21,7 @@ export const getPublicCatalog = createServerFn({ method: 'GET' }).handler(async 
   ]);
   if (shops.error) console.error('Catalogue: boutiques indisponibles', shops.error.message);
   if (products.error) console.error('Catalogue: produits indisponibles', products.error.message);
-  if (shops.error || products.error) return { shops: shops.data ?? [], products: [], unavailable: true as const };
+  if (shops.error || products.error) return { shops: shops.data ?? [], products: [] as NonNullable<typeof products.data>, unavailable: true as const };
   return { shops: shops.data ?? [], products: (products.data ?? []).filter(p => p.id && p.title && shops.data?.some(s => belongsToShop(p, s))), unavailable: false as const };
 });
 
