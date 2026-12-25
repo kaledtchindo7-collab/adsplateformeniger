@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ArrowRight, Store, Smartphone, Search, MapPin } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Store, Smartphone, Search, MapPin, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InstallAppButton } from '@/components/InstallAppButton';
@@ -8,6 +9,8 @@ import { ProductTile, ShopTile } from '@/components/ShopCatalog';
 import { catalogQuery } from '@/lib/shops.queries';
 import { AppErrorState, AppNotFound } from '@/components/AppErrorState';
 import commercePhoto from '@/assets/commerce-editorial.jpg.asset.json';
+
+const PAGE_SIZE = 12;
 
 export const Route = createFileRoute('/')({
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery()),
@@ -35,116 +38,200 @@ const steps = [
   { title: 'Recevez votre commande', text: 'La livraison se règle avec le vendeur. Les produits numériques se téléchargent après le paiement.' },
 ];
 
+type SortTab = 'new' | 'cheap';
+
 function Index() {
   const { data } = useSuspenseQuery(catalogQuery());
 
-  // Calculs faits une seule fois (au lieu de refiltrer la liste pour chaque boutique)
-  const byShop = new Map<string, typeof data.products>();
-  for (const p of data.products) {
-    if (!p.boutique_id) continue;
-    const list = byShop.get(p.boutique_id);
-    if (list) list.push(p);
-    else byShop.set(p.boutique_id, [p]);
-  }
-  const shopById = new Map(data.shops.map(s => [s.id, s]));
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const [tab, setTab] = useState<SortTab>('new');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const featured = data.products.filter(p => p.featured);
-  const offers = (featured.length ? featured : data.products).slice(0, 8);
+  // Boutique de chaque produit
+  const shopById = useMemo(() => new Map(data.shops.map(s => [s.id, s])), [data.shops]);
+
+  // Catégories : « Tous » d'abord, les plus remplies ensuite, « Autre » toujours en dernier
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of data.products) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    return [...counts.entries()]
+      .sort(([a], [b]) => (a === 'Autre' ? 1 : 0) - (b === 'Autre' ? 1 : 0) || (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, 'fr'))
+      .map(([name]) => name);
+  }, [data.products]);
+
+  // Articles filtrés (recherche + catégorie) puis triés (onglet)
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = data.products;
+    if (category) list = list.filter(p => p.category === category);
+    if (q) list = list.filter(p => (p.title ?? '').toLowerCase().includes(q));
+    if (tab === 'cheap') list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+    return list;
+  }, [data.products, query, category, tab]);
+
+  // Nouveau filtre : on repart de 12 articles
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [query, category, tab]);
+
+  // Charger 12 articles de plus au défilement
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) {
+        setVisibleCount(count => (count < filtered.length ? count + PAGE_SIZE : count));
+      }
+    }, { rootMargin: '600px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [filtered.length]);
+
+  const visible = filtered.slice(0, visibleCount);
+  const filtering = query.trim() !== '' || category !== null;
+
+  // Boutiques pour la section dédiée
+  const byShop = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of data.products) if (p.boutique_id) map.set(p.boutique_id, (map.get(p.boutique_id) ?? 0) + 1);
+    return map;
+  }, [data.products]);
   const shops = data.shops.filter(s => byShop.has(s.id)).slice(0, 6);
-
-  // Catégories les plus remplies d'abord, « Autre » toujours en dernier
-  const counts = new Map<string, number>();
-  for (const p of data.products) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-  const categories = [...counts.entries()]
-    .sort(([a, na], [b, nb]) => (a === 'Autre' ? 1 : 0) - (b === 'Autre' ? 1 : 0) || nb - na || a.localeCompare(b, 'fr'))
-    .map(([category]) => category)
-    .slice(0, 6);
 
   return (
     <div className="ads-surface bg-background text-foreground">
+      {/* Bannière compacte sur mobile pour atteindre les articles plus vite */}
       <section className="commerce-hero relative isolate overflow-hidden border-b border-border">
         <img src={commercePhoto.url} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
         <div className="commerce-hero-shade absolute inset-0 -z-10" />
-        <div className="mx-auto flex min-h-[440px] max-w-7xl items-center px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto flex min-h-[280px] max-w-7xl items-center px-3 py-8 sm:min-h-[440px] sm:px-6 sm:py-16">
           <div className="max-w-lg">
-            <p className="mb-5 flex items-center gap-2 text-sm font-medium text-success"><MapPin className="h-4 w-4" />Le commerce au Niger</p>
-            <h1 className="font-display text-4xl font-bold leading-tight sm:text-5xl">
+            <p className="mb-3 flex items-center gap-2 text-sm font-medium text-success sm:mb-5"><MapPin className="h-4 w-4" />Le commerce au Niger</p>
+            <h1 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
               ADS Niger
-              <span className="mt-3 block text-3xl font-medium sm:text-4xl">Les boutiques.<br />Les produits.<br />Vos découvertes.</span>
+              <span className="mt-2 block text-2xl font-medium sm:mt-3 sm:text-4xl">Les boutiques.<br />Les produits.<br />Vos découvertes.</span>
             </h1>
-            <p className="mt-5 max-w-sm text-base leading-relaxed text-muted-foreground">Explorez les commerces des membres et retrouvez leurs produits, dans un seul catalogue.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button size="lg" asChild className="h-12"><Link to="/store">Explorer le catalogue<ArrowRight /></Link></Button>
-              <Button size="lg" variant="outline" asChild className="h-12"><Link to="/ma-boutique">Ouvrir ma boutique</Link></Button>
+            <p className="mt-4 hidden max-w-sm text-base leading-relaxed text-muted-foreground sm:block">Explorez les commerces des membres et retrouvez leurs produits, dans un seul catalogue.</p>
+            <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
+              <Button size="lg" asChild className="h-11 sm:h-12"><Link to="/store">Explorer le catalogue<ArrowRight /></Link></Button>
+              <Button size="lg" variant="outline" asChild className="h-11 sm:h-12"><Link to="/ma-boutique">Ouvrir ma boutique</Link></Button>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="border-b border-border bg-card">
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-          <form action="/store" className="flex gap-2" role="search">
+      {/* Recherche + catégories : fixes en haut au défilement, filtres sans quitter l'accueil */}
+      <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-4">
+          <form role="search" onSubmit={e => e.preventDefault()} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <Input type="search" name="q" aria-label="Rechercher un produit" placeholder="Que recherchez-vous ?" className="h-12 bg-background pl-12 text-base" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground sm:left-4 sm:h-5 sm:w-5" />
+              <Input
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                aria-label="Rechercher un produit"
+                placeholder="Que recherchez-vous ?"
+                className="h-11 bg-card pl-10 text-base sm:h-12 sm:pl-12"
+              />
             </div>
-            <Button type="submit" className="h-12 px-4 sm:px-7">
-              <Search className="sm:hidden" />
-              <span className="hidden sm:inline">Rechercher</span>
-              <span className="sr-only sm:hidden">Rechercher</span>
-            </Button>
           </form>
           {categories.length > 0 && (
-            <nav aria-label="Catégories de produits" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              {categories.map(category => (
-                <Link key={category} to="/store" search={{ category }} className="shrink-0 rounded-full border border-border bg-background px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground">
-                  {category}
-                </Link>
+            <nav aria-label="Catégories de produits" className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-0.5 sm:-mx-6 sm:px-6" style={{ scrollbarWidth: 'none' }}>
+              <button
+                type="button"
+                onClick={() => setCategory(null)}
+                aria-pressed={category === null}
+                className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${category === null ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground'}`}
+              >
+                Tous
+              </button>
+              {categories.map(c => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategory(category === c ? null : c)}
+                  aria-pressed={category === c}
+                  className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${category === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground'}`}
+                >
+                  {c}
+                </button>
               ))}
             </nav>
           )}
         </div>
       </div>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase text-success">Commerces des membres</p>
-            <h2 className="text-2xl font-bold sm:text-3xl">Découvrez les boutiques</h2>
+      {/* Les dernières découvertes — avant les boutiques, 2 colonnes sur mobile */}
+      <section className="mx-auto max-w-7xl px-3 py-8 sm:px-6 sm:py-10">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold sm:text-3xl">Les dernières découvertes</h2>
+          <div className="flex overflow-hidden rounded-full border border-border bg-card" role="tablist" aria-label="Trier les articles">
+            <button
+              type="button" role="tab" aria-selected={tab === 'new'}
+              onClick={() => setTab('new')}
+              className={`min-h-11 px-4 text-sm font-medium transition-colors ${tab === 'new' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Nouveautés
+            </button>
+            <button
+              type="button" role="tab" aria-selected={tab === 'cheap'}
+              onClick={() => setTab('cheap')}
+              className={`min-h-11 px-4 text-sm font-medium transition-colors ${tab === 'cheap' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Petits prix
+            </button>
           </div>
-          <Button variant="ghost" asChild><Link to="/store">Toutes les boutiques<ArrowRight /></Link></Button>
         </div>
-        {shops.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {shops.map(s => {
-              const list = byShop.get(s.id) ?? [];
-              return <ShopTile key={s.id} shop={s} count={list.length} products={list} />;
-            })}
-          </div>
+
+        {visible.length ? (
+          <>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5 lg:gap-4">
+              {visible.map(p => (
+                <ProductTile key={p.id} product={p} shop={p.boutique_id ? shopById.get(p.boutique_id) : undefined} />
+              ))}
+            </div>
+            <div ref={sentinelRef} aria-hidden="true" className="h-1" />
+            {visibleCount < filtered.length && (
+              <div className="mt-6 flex justify-center">
+                <Button variant="outline" className="min-h-11" onClick={() => setVisibleCount(c => c + PAGE_SIZE)}>
+                  Charger plus d'articles
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="border-y border-border py-10">
-            <Store className="mb-3 h-7 w-7 text-muted-foreground" />
-            <p className="text-muted-foreground">Les boutiques et leurs premiers produits apparaîtront ici.</p>
-            <Button variant="link" asChild className="mt-3 px-0"><Link to="/ma-boutique">Ouvrir ma boutique<ArrowRight /></Link></Button>
+          <div className="border-y border-border py-12 text-center">
+            <SearchX className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+            <p className="text-muted-foreground">{filtering ? 'Aucun article ne correspond à votre recherche.' : 'Aucun article publié pour le moment.'}</p>
+            {filtering && (
+              <Button variant="outline" className="mt-4 min-h-11" onClick={() => { setQuery(''); setCategory(null); }}>
+                Réinitialiser les filtres
+              </Button>
+            )}
           </div>
         )}
       </section>
 
       <section className="border-y border-border bg-card/30">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-7xl px-3 py-10 sm:px-6 sm:py-12">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase text-primary">Le catalogue</p>
-              <h2 className="text-2xl font-bold sm:text-3xl">{featured.length ? 'Les produits à la une' : 'Les dernières découvertes'}</h2>
+              <p className="mb-2 text-xs font-semibold uppercase text-success">Commerces des membres</p>
+              <h2 className="text-2xl font-bold sm:text-3xl">Découvrez les boutiques</h2>
             </div>
-            <Button variant="ghost" asChild><Link to="/store">Tous les produits<ArrowRight /></Link></Button>
+            <Button variant="ghost" asChild><Link to="/store">Toutes les boutiques<ArrowRight /></Link></Button>
           </div>
-          {offers.length ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {offers.map(p => <ProductTile key={p.id} product={p} shop={p.boutique_id ? shopById.get(p.boutique_id) : undefined} />)}
+          {shops.length ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {shops.map(s => <ShopTile key={s.id} shop={s} count={byShop.get(s.id) ?? 0} products={data.products.filter(p => p.boutique_id === s.id)} />)}
             </div>
           ) : (
-            <p className="py-8 text-muted-foreground">Aucun produit publié pour le moment.</p>
+            <div className="border-y border-border py-10">
+              <Store className="mb-3 h-7 w-7 text-muted-foreground" />
+              <p className="text-muted-foreground">Les boutiques et leurs premiers articles apparaîtront ici.</p>
+              <Button variant="link" asChild className="mt-3 px-0"><Link to="/ma-boutique">Ouvrir ma boutique<ArrowRight /></Link></Button>
+            </div>
           )}
         </div>
       </section>
@@ -178,4 +265,4 @@ function Index() {
       </section>
     </div>
   );
-                                    }
+}
