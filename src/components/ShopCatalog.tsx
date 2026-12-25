@@ -1,22 +1,103 @@
 import { Link } from '@tanstack/react-router';
-import { Package, MessageCircle, ArrowUpRight, MapPin, Store, Download, Truck, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import {
+  Package, MessageCircle, MapPin, Store, ArrowRight, Shirt, Smartphone,
+  UtensilsCrossed, Home as HomeIcon, BookOpen, Briefcase, Hammer, type LucideIcon,
+} from 'lucide-react';
 import type { getPublicCatalog } from '@/lib/shops.functions';
 import { productWhatsApp } from '@/lib/shop-policy';
+
 type Catalog = Awaited<ReturnType<typeof getPublicCatalog>>;
 export type CatalogProduct = Catalog['products'][number];
 export type CatalogShop = Catalog['shops'][number];
-export function ProductTile({ product: p, shop }: { product: CatalogProduct; shop?: CatalogShop }) {
-  if (!p.id) return null;
-  const isPhysical = p.product_type === 'physical';
-  return <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-muted-foreground">
-    <Link to="/produits/$id" params={{ id: p.id }} className="relative block aspect-square overflow-hidden bg-muted">
-      {p.image_url ? <img src={p.image_url} alt={p.title ?? 'Produit'} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center"><Package className="h-12 w-12 text-muted-foreground" /></div>}
-      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-sm bg-background/95 px-2 py-1 text-[11px] font-medium text-foreground">{isPhysical ? <Truck className="h-3 w-3" /> : <Download className="h-3 w-3" />}{isPhysical ? 'Physique' : 'Numérique'}</span>
-    </Link>
-    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4"><div className="flex-1 space-y-2">{shop && <Link to="/boutique/$slug" params={{ slug: shop.slug }} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-success"><Store className="h-3 w-3 shrink-0" /><span className="truncate">{shop.name}</span></Link>}<Link to="/produits/$id" params={{ id: p.id }} className="line-clamp-2 block min-h-10 break-words text-sm font-medium leading-5 hover:text-primary">{p.title}</Link></div><p className="flex flex-wrap items-baseline gap-x-1 font-display text-lg font-bold sm:text-xl">{Number(p.price).toLocaleString('fr-FR')} <span className="text-xs font-medium text-muted-foreground">FCFA</span></p><div className="flex items-center gap-2 border-t border-border pt-3"><Button variant="ghost" size="sm" asChild className="min-w-0 flex-1 justify-between px-0"><Link to="/produits/$id" params={{ id: p.id }}>Découvrir<ArrowUpRight /></Link></Button>{shop?.whatsapp && <Button size="icon" variant="outline" asChild className="h-8 w-8 shrink-0"><a aria-label={`Commander ${p.title} sur WhatsApp`} title="Commander sur WhatsApp" href={productWhatsApp(shop.whatsapp, p.title ?? '', Number(p.price), `/produits/${p.id}`, shop.city ?? '') ?? undefined} onClick={e => { const url = productWhatsApp(shop.whatsapp, p.title ?? '', Number(p.price), `${window.location.origin}/produits/${p.id}`, shop.city ?? ''); if (url) e.currentTarget.href = url; }} target="_blank" rel="noreferrer"><MessageCircle className="text-success" /></a></Button>}</div></div>
-  </article>;
+
+/** Icône neutre par catégorie, affichée quand l'image manque ou échoue. */
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  'Mode & Beauté': Shirt,
+  'Téléphones & Électronique': Smartphone,
+  'Alimentation': UtensilsCrossed,
+  'Maison': HomeIcon,
+  'Formations & E-books': BookOpen,
+  'Services': Briefcase,
+  'Artisanat': Hammer,
+  'Autre': Package,
+};
+
+export function categoryIcon(category?: string | null): LucideIcon {
+  return (category && CATEGORY_ICONS[category]) || Package;
 }
+
+export function ProductTile({ product: p, shop }: { product: CatalogProduct; shop?: CatalogShop }) {
+  const [imageState, setImageState] = useState<'loading' | 'ok' | 'error'>(p.image_url ? 'loading' : 'error');
+  if (!p.id) return null;
+  const isDigital = p.product_type !== 'physical';
+  const Icon = categoryIcon(p.category);
+  const waUrl = shop?.whatsapp
+    ? productWhatsApp(shop.whatsapp, p.title ?? '', Number(p.price), `/produits/${p.id}`, shop.city ?? '')
+    : null;
+
+  return (
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-muted-foreground/60">
+      <Link to="/produits/$id" params={{ id: p.id }} className="flex h-full min-w-0 flex-col" aria-label={p.title ?? 'Voir le produit'}>
+        <div className="relative aspect-square overflow-hidden bg-muted">
+          {imageState === 'loading' && (
+            <div className="absolute inset-0 animate-pulse bg-muted-foreground/10" aria-hidden="true" />
+          )}
+          {imageState === 'error' && (
+            <div className="grid h-full w-full place-items-center bg-accent" aria-hidden="true">
+              <Icon className="h-12 w-12 text-muted-foreground/50" />
+            </div>
+          )}
+          {p.image_url && imageState !== 'error' && (
+            <img
+              src={p.image_url}
+              alt={p.title ?? 'Produit'}
+              loading="lazy"
+              decoding="async"
+              onLoad={() => setImageState('ok')}
+              onError={() => setImageState('error')}
+              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${imageState === 'loading' ? 'opacity-0' : 'opacity-100'}`}
+            />
+          )}
+          {isDigital && (
+            <span className="absolute left-2 top-2 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              Numérique
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:p-3">
+          <h3 className="line-clamp-2 min-h-10 break-words text-sm font-medium leading-5 text-foreground">{p.title}</h3>
+          <p className="font-display text-base font-bold leading-6 text-primary sm:text-lg">
+            {Number(p.price).toLocaleString('fr-FR')} <span className="text-xs font-semibold">FCFA</span>
+          </p>
+          {shop && (
+            <p className="flex min-w-0 items-center gap-1 pb-0.5 pr-12 text-[11px] leading-4 text-muted-foreground">
+              <Store className="h-3 w-3 shrink-0" />
+              <span className="truncate">{shop.name}{shop.city ? ` · ${shop.city}` : ''}</span>
+            </p>
+          )}
+        </div>
+      </Link>
+      {waUrl && shop && (
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Commander ${p.title} sur WhatsApp`}
+          title="Commander sur WhatsApp"
+          onClick={e => {
+            const url = productWhatsApp(shop.whatsapp, p.title ?? '', Number(p.price), `${window.location.origin}/produits/${p.id}`, shop.city ?? '');
+            if (url) e.currentTarget.href = url;
+          }}
+          className="absolute bottom-2.5 right-2.5 z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-background text-success shadow-sm transition-colors hover:border-success/60"
+        >
+          <MessageCircle className="h-5 w-5" />
+        </a>
+      )}
+    </article>
+  );
+}
+
 export function ShopTile({ shop, count, products = [] }: { shop: CatalogShop; count: number; products?: CatalogProduct[] }) {
   const previews = products.filter(p => p.image_url).slice(0, 3);
   return <Link to="/boutique/$slug" params={{ slug: shop.slug }} className="group block min-w-0 overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-muted-foreground">

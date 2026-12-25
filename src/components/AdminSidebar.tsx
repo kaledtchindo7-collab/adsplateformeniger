@@ -12,6 +12,7 @@ import {
   Settings,
   ScrollText,
   ShieldCheck,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +30,7 @@ const groups: Group[] = [
   {
     title: "Gestion",
     items: [
+      { to: "/admin/validations", label: "Validations", icon: ClipboardCheck },
       { to: "/admin/users", label: "Utilisateurs", icon: Users },
       { to: "/admin/payments", label: "Paiements", icon: CreditCard },
       { to: "/admin/withdrawals", label: "Retraits", icon: ArrowUpFromLine },
