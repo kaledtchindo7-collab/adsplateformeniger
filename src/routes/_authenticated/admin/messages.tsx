@@ -73,7 +73,7 @@ function MessagesPage() {
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Destinataires</legend>
           <div className="flex flex-wrap gap-2">
-            {(["all", "Tous les comptes actifs"], ["user", "Un utilisateur"]) as const).map(([k, label]) => (
+            {([["all", "Tous les comptes actifs"], ["user", "Un utilisateur"]] as const).map(([k, label]) => (
               <button key={k} type="button" aria-pressed={audience === k} onClick={() => setAudience(k)}
                 className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${audience === k ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"}`}>
                 {label}
