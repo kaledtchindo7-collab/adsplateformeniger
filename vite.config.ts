@@ -13,5 +13,16 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // @lovable.dev/mcp-js importe dynamiquement « cloudflare:workers » pour lire
+  // les liaisons d'environnement sur Cloudflare Workers (avec repli sur process.env
+  // si l'import échoue). Ce module n'existe que sur Cloudflare : sur les autres
+  // cibles (Vercel, Node), Rollup échoue à le résoudre à la construction.
+  // On l'externalise donc ; à l'exécution l'import est intercepté par le repli
+  // du paquet et process.env est utilisé.
+  nitro: {
+    rollupConfig: {
+      external: ["cloudflare:workers"],
+    },
+  },
   plugins: [mcpPlugin()],
 });
