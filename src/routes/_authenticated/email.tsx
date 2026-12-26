@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@hooks/use-auth";
 import { Mail } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/email")({
   component: EmailPage,
@@ -22,9 +23,10 @@ function EmailPage() {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+    <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
         <div className="flex items-center gap-3">
+          <BackArrow />
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-red-500"><Mail className="h-5 w-5" /></div>
           <div>
             <h1 className="font-display text-xl font-black">Ads Email</h1>

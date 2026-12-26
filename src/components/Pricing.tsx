@@ -20,7 +20,7 @@ const plans = [
     href: "https://pay.yelen.co/pay/V5ZV-9DDU",
     features: [
       "Tout le plan Classique",
-      "Badge 👑 VIP",
+      "Badge VIP",
       "Frais dépôt réduit à 2%",
       "Parrainage 1 500 FCFA / filleul",
       "Webinaires privés + groupe WhatsApp VIP",

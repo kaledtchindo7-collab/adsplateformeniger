@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { CreditCard, Wifi } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/carte")({
   component: CartePage,
@@ -30,9 +31,10 @@ function CartePage() {
   const name = (profile?.full_name ?? user?.email?.split("@")[0] ?? "ADS MEMBER").toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+    <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
         <div className="flex items-center gap-3">
+          <BackArrow />
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-500"><CreditCard className="h-5 w-5" /></div>
           <div>
             <h1 className="font-display text-xl font-black">Ma carte virtuelle</h1>
@@ -65,8 +67,8 @@ function CartePage() {
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3">
-          <Link to="/depot" className="rounded-2xl bg-orange-500 text-white text-center py-3 font-bold text-sm">💰 Recharger</Link>
-          <Link to="/wallet" className="rounded-2xl bg-slate-800 text-white text-center py-3 font-bold text-sm">📜 Historique</Link>
+          <Link to="/depot" className="rounded-2xl bg-orange-500 text-white text-center py-3 font-bold text-sm">Recharger</Link>
+          <Link to="/wallet" className="rounded-2xl bg-slate-800 text-white text-center py-3 font-bold text-sm">Historique</Link>
         </div>
 
         <div className="mt-6 rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-300">

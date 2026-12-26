@@ -28,7 +28,7 @@ const features = [
   },
   {
     icon: Sparkles,
-    title: "VIP 👑",
+    title: "VIP",
     desc: "Badge VIP, frais dépôt à 2%, webinaires privés, groupe WhatsApp exclusif.",
   },
 ];

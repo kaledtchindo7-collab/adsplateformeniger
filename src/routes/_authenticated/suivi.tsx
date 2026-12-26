@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { BarChart3, TrendingUp } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/suivi")({
   component: SuiviPage,
@@ -51,9 +52,10 @@ function SuiviPage() {
     .join(" L ");
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+    <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
         <div className="flex items-center gap-3">
+          <BackArrow />
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600"><BarChart3 className="h-5 w-5" /></div>
           <div>
             <h1 className="font-display text-xl font-black">Mon suivi</h1>
@@ -102,7 +104,7 @@ function StatCard({ label, value, color, isCount }: { label: string; value: numb
     orange: "text-orange-400 border-orange-500/30 bg-orange-500/10",
     emerald: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
     blue: "text-blue-400 border-blue-500/30 bg-blue-500/10",
-    purple: "text-purple-400 border-purple-500/30 bg-purple-500/10",
+    purple: "text-chart-4 border-chart-4/30 bg-chart-4/10",
   };
   return (
     <div className={`rounded-2xl border p-3 ${map[color]}`}>
