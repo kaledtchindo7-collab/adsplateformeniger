@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CheckCircle2, ExternalLink, MessageCircle, PauseCircle, Search, Store } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2, MessageCircle, PauseCircle, Search, Store } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/validations")({
   component: ValidationsPage,
@@ -69,7 +70,7 @@ function ValidationsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6">
-        <h1 className="font-display text-2xl font-extrabold">Validations</h1>
+        <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Validations</h1></div>
         <p className="text-sm text-muted-foreground">
           Approuvez ou refusez les inscriptions et les boutiques des vendeurs.
         </p>
@@ -265,9 +266,9 @@ function AccountsPanel() {
                       <button
                         disabled={busy === r.id}
                         onClick={() => approve(r)}
-                        className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
                       >
-                        {busy === r.id ? "..." : "Approuver"}
+                        {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Approuver
                       </button>
                       <button
                         disabled={busy === r.id}
@@ -456,9 +457,9 @@ function ShopsPanel() {
                     <button
                       disabled={busy === r.id}
                       onClick={() => decide(r, "approve")}
-                      className="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
                     >
-                      {busy === r.id ? "..." : "Approuver"}
+                      {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Approuver
                     </button>
                   )}
                   {tab === "pending" && (

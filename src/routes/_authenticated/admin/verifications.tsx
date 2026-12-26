@@ -47,7 +47,7 @@ function AdminVerificationsPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from("identity_verifications")
-      .select("id,user_id,doc_type,doc_path,selfie_path,activity_path,status,reason,created_at,profiles(full_name,member_number)")
+      .select("id,user_id,doc_type,doc_path,selfie_path,activity_path,status,reason,created_at,profiles!identity_verifications_user_id_fkey(full_name,member_number)")
       .eq("status", "pending")
       .order("created_at", { ascending: true })
       .limit(50);

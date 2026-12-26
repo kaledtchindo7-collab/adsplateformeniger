@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { Loader2 } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminHome,
@@ -26,6 +28,7 @@ interface PendingRow {
 function AdminHome() {
   const [pending, setPending] = useState<PendingRow[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
   const loadStats = useCallback(async () => {
     const since = new Date(Date.now() - 14 * 86400_000).toISOString();
@@ -103,6 +106,9 @@ function AdminHome() {
   }, [load, loadStats]);
 
   async function approve(userId: string) {
+    if (busy) return;
+    setBusy(userId);
+    try {
     const { error: e1 } = await supabase
       .from("profiles")
       .update({ status: "active", validated_at: new Date().toISOString() })
@@ -117,13 +123,17 @@ function AdminHome() {
       action: "approve_user",
       target_id: userId,
     });
-    toast.success("Compte approuvé ✓");
+    toast.success("Compte approuvé");
     load();
+    } finally { setBusy(null); }
   }
 
   async function reject(userId: string) {
+    if (busy) return;
     const reason = prompt("Motif du refus (visible par l'utilisateur) :");
     if (!reason) return;
+    setBusy(userId);
+    try {
     const { error: e1 } = await supabase
       .from("profiles")
       .update({ status: "rejected", rejection_reason: reason })
@@ -141,6 +151,7 @@ function AdminHome() {
     });
     toast.success("Compte rejeté");
     load();
+    } finally { setBusy(null); }
   }
 
   const fmt = (n: number) => `${n.toLocaleString("fr-FR")} F`;
@@ -148,7 +159,7 @@ function AdminHome() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
       <div>
-        <h1 className="font-display text-2xl font-extrabold">Tableau de bord admin</h1>
+        <div className="flex items-center gap-1"><BackArrow fallback="/dashboard" /><h1 className="font-display text-2xl font-extrabold">Tableau de bord admin</h1></div>
         <p className="text-sm text-muted-foreground">Suivi en temps réel · SLA validations 24h.</p>
       </div>
 
@@ -201,10 +212,10 @@ function AdminHome() {
         <div className="text-sm text-muted-foreground">Chargement...</div>
       ) : pending.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          Aucune inscription en attente 🎉
+          Aucune inscription en attente
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card/60">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card/60">
           <table className="w-full text-sm">
             <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
@@ -231,13 +242,13 @@ function AdminHome() {
                       {new Date(row.deadline_at).toLocaleString("fr-FR")}
                     </td>
                     <td className="px-4 py-3 text-right space-x-2">
-                      <button onClick={() => approve(row.user_id)}
-                        className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
-                        ✓ Approuver
+                      <button onClick={() => approve(row.user_id)} disabled={busy === row.user_id}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                        {busy === row.user_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Approuver
                       </button>
-                      <button onClick={() => reject(row.user_id)}
-                        className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
-                        ✕ Rejeter
+                      <button onClick={() => reject(row.user_id)} disabled={busy === row.user_id}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50">
+                        {busy === row.user_id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Rejeter
                       </button>
                     </td>
                   </tr>
