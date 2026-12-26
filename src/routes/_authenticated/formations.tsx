@@ -1,7 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { Clock, Sparkles, Lock, PlayCircle } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { GraduationCap, Clock, Sparkles } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { PageHeader } from "@/components/PageHeader";
+import { SubmitButton } from "@/components/SubmitButton";
+import { fmtFcfa } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/formations")({
   component: FormationsPage,
@@ -16,6 +21,8 @@ interface Formation {
   prix_promo: number | null;
   countdown_end: string | null;
   niveau: string | null;
+  gratuite: boolean | null;
+  creator_id: string | null;
 }
 
 function Countdown({ end }: { end: string }) {
@@ -31,83 +38,136 @@ function Countdown({ end }: { end: string }) {
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-400">
+    <div className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/15 px-2 py-0.5 text-[10px] font-bold text-destructive">
       <Clock className="h-3 w-3" /> {d}j {h}h {m}m {sec}s
     </div>
   );
 }
 
 function FormationsPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<Formation[] | null>(null);
+  const [owned, setOwned] = useState<Set<string>>(new Set());
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    const [f, o] = await Promise.all([
+      supabase
+        .from("formations_publiques")
+        .select("id,titre,description,cover_url,prix,prix_promo,countdown_end,niveau,gratuite,creator_id")
+        .eq("statut", "active")
+        .order("created_at", { ascending: false }),
+      // Tolerant: the table only exists after the migration
+      supabase.from("formation_orders").select("formation_id").eq("user_id", user.id).eq("status", "paid"),
+    ]);
+    setRows((f.data ?? []) as Formation[]);
+    if (!o.error && o.data) {
+      setOwned(new Set((o.data as { formation_id: string }[]).map((r) => r.formation_id)));
+    }
+  }, [user]);
+
   useEffect(() => {
-    supabase
-      .from("formations_publiques")
-      .select("id,titre,description,cover_url,prix,prix_promo,countdown_end,niveau")
-      .eq("statut", "active")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setRows((data ?? []) as Formation[]));
-  }, []);
+    void load();
+  }, [load]);
+
+  async function buy(f: Formation) {
+    if (busyId) return;
+    setBusyId(f.id);
+    try {
+      const { error } = await supabase.rpc("buy_formation", { _formation_id: f.id });
+      if (error) throw new Error(error.message);
+      toast.success("Formation débloquée. Bon apprentissage !");
+      navigate({ to: "/cours/$id", params: { id: f.id } });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Achat impossible. Réessayez.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
-        <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-blue-500"><GraduationCap className="h-5 w-5" /></div>
-          <div>
-            <h1 className="font-display text-xl font-black">Formations</h1>
-            <p className="text-xs opacity-70">Accès validé automatiquement · progression suivie</p>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background pb-24 text-foreground">
+      <PageHeader title="Formations" />
 
-      <div className="px-4 -mt-4 space-y-3">
+      <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
         {rows === null ? (
-          <div className="text-center py-10 text-slate-400 text-sm">Chargement…</div>
+          <div className="py-10 text-center text-sm text-muted-foreground">Chargement…</div>
         ) : rows.length === 0 ? (
-          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center">
-            <Sparkles className="h-8 w-8 mx-auto text-yellow-400 mb-2" />
-            <div className="font-bold">Bientôt disponible</div>
-            <p className="text-xs text-slate-400 mt-1">Les premières formations arrivent très prochainement. Restez connecté !</p>
-            <Link to="/createurs" className="mt-4 inline-block rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
+            <Sparkles className="mx-auto mb-2 h-8 w-8 text-primary" />
+            <div className="font-bold text-foreground">Bientôt disponible</div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Les premières formations arrivent très prochainement. Restez connecté !
+            </p>
+            <Link to="/createurs" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
               Je suis créateur — publier une formation
             </Link>
           </div>
         ) : (
           rows.map((f) => {
-            const promo = f.prix_promo && f.prix_promo < f.prix;
+            const promo = f.prix_promo != null && f.prix_promo < f.prix;
+            const price = f.prix_promo ?? f.prix;
+            const isFree = f.gratuite === true || price <= 0;
+            const hasAccess = isFree || owned.has(f.id) || f.creator_id === user?.id;
             return (
-              <Link
+              <article
                 key={f.id}
-                to="/cours/$id"
-                params={{ id: f.id }}
-                className="block rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden hover:border-orange-500/50 transition"
+                className="overflow-hidden rounded-2xl border border-border bg-card transition hover:border-primary/50"
               >
-                {f.cover_url && (
-                  <img src={f.cover_url} alt="" className="w-full h-32 object-cover" />
-                )}
+                {f.cover_url && <img src={f.cover_url} alt="" className="h-32 w-full object-cover" loading="lazy" />}
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="font-bold">{f.titre}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5 uppercase tracking-wider">{f.niveau ?? "Tous niveaux"}</div>
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-foreground">{f.titre}</div>
+                      <div className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        {f.niveau ?? "Tous niveaux"}
+                      </div>
                     </div>
-                    <div className="text-right">
-                      {promo ? (
+                    <div className="shrink-0 text-right">
+                      {isFree ? (
+                        <span className="rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-bold text-success">Gratuite</span>
+                      ) : promo ? (
                         <>
-                          <div className="text-xs text-slate-500 line-through">{Number(f.prix).toLocaleString("fr-FR")}</div>
-                          <div className="font-black text-orange-400">{Number(f.prix_promo).toLocaleString("fr-FR")} F</div>
+                          <div className="text-xs tabular-nums text-muted-foreground line-through">{fmtFcfa(f.prix)}</div>
+                          <div className="font-black tabular-nums text-primary">{fmtFcfa(price)}</div>
                         </>
                       ) : (
-                        <div className="font-black text-orange-400">{Number(f.prix).toLocaleString("fr-FR")} F</div>
+                        <div className="font-black tabular-nums text-primary">{fmtFcfa(price)}</div>
                       )}
                     </div>
                   </div>
-                  {f.description && <p className="text-xs text-slate-400 mt-2 line-clamp-2">{f.description}</p>}
+                  {f.description && (
+                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{f.description}</p>
+                  )}
                   {f.countdown_end && (
                     <div className="mt-3"><Countdown end={f.countdown_end} /></div>
                   )}
+
+                  <div className="mt-3">
+                    {hasAccess ? (
+                      <Link
+                        to="/cours/$id"
+                        params={{ id: f.id }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                      >
+                        <PlayCircle className="h-4 w-4" />
+                        {owned.has(f.id) ? "Reprendre la formation" : "Commencer"}
+                      </Link>
+                    ) : (
+                      <SubmitButton
+                        busy={busyId === f.id}
+                        onClick={() => void buy(f)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                      >
+                        <Lock className="h-4 w-4" />
+                        Débloquer pour {fmtFcfa(price)}
+                      </SubmitButton>
+                    )}
+                  </div>
                 </div>
-              </Link>
+              </article>
             );
           })
         )}
