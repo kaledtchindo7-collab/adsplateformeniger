@@ -3,17 +3,17 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrate } from "@/components/motion";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CircleDollarSign, CreditCard, Loader2, ShieldCheck, Smartphone, Waves } from "lucide-react";
 import { SaspayCard } from "@/components/SaspayCard";
 
 export const Route = createFileRoute("/_authenticated/depot")({ component: DepotPage });
 
 const METHODS = [
-  { id: "yelen_pay", label: "Yelen Pay", icon: "💳", color: "from-orange-500 to-red-600" },
-  { id: "orange_money", label: "Orange Money", icon: "🟠", color: "from-orange-400 to-orange-600" },
-  { id: "mtn", label: "MTN Mobile Money", icon: "💛", color: "from-yellow-400 to-yellow-600" },
-  { id: "wave", label: "Wave", icon: "🌊", color: "from-blue-400 to-blue-600" },
-  { id: "kkiapay", label: "Kkiapay", icon: "🟢", color: "from-emerald-400 to-emerald-600" },
+  { id: "yelen_pay", label: "Yelen Pay", icon: CreditCard, color: "from-orange-500 to-red-600" },
+  { id: "orange_money", label: "Orange Money", icon: Smartphone, color: "from-orange-400 to-orange-600" },
+  { id: "mtn", label: "MTN Mobile Money", icon: Smartphone, color: "from-yellow-400 to-yellow-600" },
+  { id: "wave", label: "Wave", icon: Waves, color: "from-blue-400 to-blue-600" },
+  { id: "kkiapay", label: "Kkiapay", icon: CircleDollarSign, color: "from-emerald-400 to-emerald-600" },
 ];
 const FEE = 0.04;
 
@@ -48,7 +48,7 @@ function DepotPage() {
     });
     setLoading(false);
     if (error) return toast.error(error.message);
-    celebrate(); toast.success("Dépôt soumis 🎉 Validation admin sous 24h");
+    celebrate(); toast.success("Dépôt soumis. Validation admin sous 24h");
     navigate({ to: "/wallet" });
   }
 
@@ -57,7 +57,7 @@ function DepotPage() {
       <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Retour
       </Link>
-      <h1 className="mt-4 font-display text-3xl font-extrabold">💸 Déposer de l'argent</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold">Déposer de l'argent</h1>
 
       <div className="mt-4 rounded-2xl bg-gradient-to-br from-orange-600 to-orange-800 p-5 text-white">
         <div className="text-xs uppercase tracking-widest opacity-80">Solde actuel</div>
@@ -81,7 +81,7 @@ function DepotPage() {
             {METHODS.map((m) => (
               <button key={m.id} onClick={() => setMethod(m.id)}
                 className={`rounded-xl p-3 text-left transition ${method === m.id ? `bg-gradient-to-br ${m.color} text-white shadow-elegant` : "border border-border bg-card/60 hover:border-gold/60"}`}>
-                <div className="text-2xl">{m.icon}</div>
+                <div className="grid place-items-center"><m.icon className="h-6 w-6" /></div>
                 <div className="text-xs font-semibold mt-1">{m.label}</div>
               </button>
             ))}
@@ -109,8 +109,8 @@ function DepotPage() {
         </div>
 
         <button onClick={submit} disabled={loading || amt < 1500}
-          className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 py-4 text-base font-extrabold text-white shadow-elegant disabled:opacity-50">
-          {loading ? "..." : "Confirmer le dépôt"}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 py-4 text-base font-extrabold text-white shadow-elegant disabled:opacity-50">
+          {loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Traitement sécurisé en cours…</> : "Confirmer le dépôt"}
         </button>
       </div>
     </div>

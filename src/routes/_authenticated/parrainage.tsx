@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Copy } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/parrainage")({
   component: ParrainagePage,
@@ -49,25 +51,25 @@ function ParrainagePage() {
   function copy(text: string) {
     navigator.clipboard.writeText(text);
     setCopied(true);
-    toast.success("Copié ✅");
+    toast.success("Copié");
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const shareText = `Je gagne sur ADS ! Rejoins-moi avec mon code ${code} 👉 ${link}`;
+  const shareText = `Je gagne sur ADS ! Rejoins-moi avec mon code ${code} : ${link}`;
   const activeCount = filleuls.length;
   const totalEarned = filleuls.reduce((s, f) => s + Number(f.reward_amount), 0);
 
   const badge =
-    activeCount >= 50 ? { name: "Diamant 💎", next: null }
-    : activeCount >= 20 ? { name: "Or 🥇", next: { threshold: 50, label: "Diamant" } }
-    : activeCount >= 10 ? { name: "Argent 🥈", next: { threshold: 20, label: "Or" } }
-    : activeCount >= 5 ? { name: "Bronze 🥉", next: { threshold: 10, label: "Argent" } }
+    activeCount >= 50 ? { name: "Diamant", next: null }
+    : activeCount >= 20 ? { name: "Or", next: { threshold: 50, label: "Diamant" } }
+    : activeCount >= 10 ? { name: "Argent", next: { threshold: 20, label: "Or" } }
+    : activeCount >= 5 ? { name: "Bronze", next: { threshold: 10, label: "Argent" } }
     : { name: "Aucun", next: { threshold: 5, label: "Bronze" } };
   const progress = badge.next ? Math.min(100, (activeCount / badge.next.threshold) * 100) : 100;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      <h1 className="font-display text-2xl font-extrabold mb-6">Parrainage</h1>
+      <div className="mb-6 flex items-center gap-1"><BackArrow /><h1 className="font-display text-2xl font-extrabold">Parrainage</h1></div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Filleuls actifs" value={String(activeCount)} accent />
@@ -96,14 +98,14 @@ function ParrainagePage() {
             <div className="mt-2 flex items-center gap-2">
               <div className="font-mono text-3xl font-extrabold tracking-widest">{code}</div>
               <button onClick={() => copy(code)} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent">
-                {copied ? "✓ Copié" : "📋 Copier"}
+                {copied ? "Copié" : "Copier"}
               </button>
             </div>
             <div className="mt-4">
               <div className="text-xs text-muted-foreground mb-1">Lien de parrainage</div>
               <div className="flex gap-2">
                 <input readOnly value={link} className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-xs" />
-                <button onClick={() => copy(link)} className="rounded-md border border-border px-3 text-xs hover:bg-accent">📋</button>
+                <button onClick={() => copy(link)} className="grid place-items-center rounded-md border border-border px-3 py-2 text-xs hover:bg-accent"><Copy className="h-3.5 w-3.5" /></button>
               </div>
             </div>
             <div className="mt-4 flex gap-2 flex-wrap">
@@ -111,17 +113,17 @@ function ParrainagePage() {
                 href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                 target="_blank" rel="noreferrer"
                 className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-semibold text-white"
-              >📱 WhatsApp</a>
+              >WhatsApp</a>
               <a
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`}
                 target="_blank" rel="noreferrer"
                 className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white"
-              >📘 Facebook</a>
+              >Facebook</a>
               <a
                 href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText)}`}
                 target="_blank" rel="noreferrer"
                 className="rounded-lg bg-sky-600 hover:bg-sky-700 px-4 py-2 text-xs font-semibold text-white"
-              >✈️ Telegram</a>
+              >Telegram</a>
             </div>
           </div>
         </div>

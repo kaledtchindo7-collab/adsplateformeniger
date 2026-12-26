@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { generateReceipt } from "@/lib/receipt";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/wallet")({
   component: WalletPage,
@@ -73,10 +74,10 @@ function WalletPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="font-display text-2xl font-extrabold">Mon portefeuille</h1>
-        <Link to="/dashboard" className="text-sm text-muted-foreground hover:underline">← Tableau de bord</Link>
-      </div>
+      <div className="flex items-center gap-1">
+          <BackArrow />
+          <h1 className="font-display text-2xl font-extrabold">Mon portefeuille</h1>
+        </div>
 
       <div className="grid sm:grid-cols-3 gap-4">
         <Stat label="Solde" value={`${Number(wallet?.balance ?? 0).toLocaleString("fr-FR")} FCFA`} accent />
@@ -124,7 +125,7 @@ function WalletPage() {
                 title="Télécharger le reçu PDF"
                 className="rounded-md border border-border px-2.5 py-1 text-xs font-semibold hover:bg-muted transition"
               >
-                📄 Reçu
+                Reçu
               </button>
             </div>
           ))}

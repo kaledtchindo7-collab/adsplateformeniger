@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrate } from "@/components/motion";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/transfert")({ component: TransfertPage });
 
@@ -39,7 +39,7 @@ function TransfertPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     if ((data as { ok?: boolean })?.ok) {
-      celebrate(); toast.success("Transfert envoyé 🎉");
+      celebrate(); toast.success("Transfert envoyé");
       navigate({ to: "/wallet" });
     }
   }
@@ -49,7 +49,7 @@ function TransfertPage() {
       <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Retour
       </Link>
-      <h1 className="mt-4 font-display text-3xl font-extrabold">🔄 Transférer de l'argent</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold">Transférer de l'argent</h1>
 
       <div className="mt-4 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-800 p-5 text-white">
         <div className="text-xs uppercase tracking-widest opacity-80">Solde disponible</div>
@@ -86,8 +86,8 @@ function TransfertPage() {
         </div>
 
         <button onClick={submit} disabled={loading || amt < 1000 || amt > balance}
-          className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 py-4 text-base font-extrabold text-white shadow-elegant disabled:opacity-50">
-          {loading ? "..." : "Envoyer"}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-700 py-4 text-base font-extrabold text-white shadow-elegant disabled:opacity-50">
+          {loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Envoi sécurisé en cours…</> : "Envoyer"}
         </button>
       </div>
     </div>
