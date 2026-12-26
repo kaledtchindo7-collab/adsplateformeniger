@@ -77,9 +77,19 @@ function FormationsPage() {
     setBusyId(f.id);
     try {
       const { error } = await supabase.rpc("buy_formation", { _formation_id: f.id });
-      if (error) throw new Error(error.message);
+      if (error) {
+        // RPC absente de la base (PGRST202) : message clair au lieu du texte brut PostgREST.
+        const rpcAbsente = error.code === "PGRST202" || /Could not find the function/i.test(error.message);
+        throw new Error(
+          rpcAbsente
+            ? "Achat momentanément indisponible (mise à jour de la plateforme en cours). Réessayez plus tard."
+            : error.message,
+        );
+      }
       toast.success("Formation débloquée. Bon apprentissage !");
+      const price = f.prix_promo ?? f.prix;
       navigate({ to: "/cours/$id", params: { id: f.id } });
+      void price;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Achat impossible. Réessayez.");
     } finally {
