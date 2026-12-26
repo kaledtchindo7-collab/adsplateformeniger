@@ -4,13 +4,19 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useRouter,
+  useRouterState,
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
+import { ProductTicker } from "@/components/ProductTicker";
+import { MobileTabBar } from "@/components/MobileTabBar";
+import { CartProvider } from "@/lib/cart";
 import { SplashScreen } from "@/components/motion/SplashScreen";
 import { Toaster } from "@/components/ui/sonner";
 import { AppErrorState, AppNotFound } from "@/components/AppErrorState";
@@ -69,21 +75,60 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Flèche de retour globale : garantit un ← sur chaque page intérieure
+ * (formulaires, produits, boutiques, admin…), même celles qui n'ont pas encore
+ * l'en-tête PageHeader. Sur les pages déjà équipées, elle se masque via
+ * `body:has(.ads-page-header)` (voir styles.css).
+ */
+function AutoBackArrow() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const router = useRouter();
+  const hidden =
+    pathname === "/" ||
+    pathname === "/dashboard" ||
+    pathname === "/admin" ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/mcp") ||
+    pathname.startsWith("/api/");
+  if (hidden) return null;
+  return (
+    <button
+      type="button"
+      aria-label="Retour en arrière"
+      onClick={() => {
+        if (router.history.length > 1) router.history.back();
+        else router.history.push("/");
+      }}
+      className="ads-auto-back fixed left-3 z-30 grid h-10 w-10 place-items-center rounded-full border border-border bg-card/85 text-foreground shadow backdrop-blur transition active:scale-95"
+      style={{ top: "calc(env(safe-area-inset-top, 0px) + 72px)" }}
+    >
+      <ArrowLeft className="h-5 w-5" />
+    </button>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SplashScreen />
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">
-          <Outlet />
-        </main>
-        <Footer />
-        <FloatingActions />
-        <Toaster />
-      </div>
+      <CartProvider>
+        <SplashScreen />
+        <div className="flex min-h-screen flex-col">
+          <Header />
+          <ProductTicker />
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          <Footer />
+          <FloatingActions />
+          <MobileTabBar />
+          <AutoBackArrow />
+          <Toaster />
+        </div>
+      </CartProvider>
     </QueryClientProvider>
   );
 }
