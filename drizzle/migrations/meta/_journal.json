@@ -113,6 +113,13 @@
       "when": 1796429479666,
       "tag": "0015_automatic_saspay_withdrawals_and_seller_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798420000000,
+      "tag": "0016_securite_badge_alertes",
+      "breakpoints": true
     }
   ]
 }
