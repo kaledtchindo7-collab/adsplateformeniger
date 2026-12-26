@@ -157,7 +157,17 @@ export const startSaspayWithdrawal = createServerFn({ method: "POST" })
       _pin: data.pin,
       _request_id: data.requestId,
     });
-    if (error) return { ok: false as const, status: "REJECTED", error: error.message };
+    if (error) {
+      // RPC absente de la base (PGRST202) : message clair au lieu du texte brut PostgREST.
+      const rpcAbsente = error.code === "PGRST202" || /Could not find the function/i.test(error.message);
+      return {
+        ok: false as const,
+        status: "REJECTED",
+        error: rpcAbsente
+          ? "Retrait automatique momentanément indisponible (mise à jour en cours). Utilisez le retrait standard."
+          : error.message,
+      };
+    }
     const withdrawal = created as { id?: string } | null;
     if (!withdrawal?.id) return { ok: false as const, status: "REJECTED", error: "Retrait non créé" };
     const { initializeSaspayPayout } = await import("./saspay.server");
