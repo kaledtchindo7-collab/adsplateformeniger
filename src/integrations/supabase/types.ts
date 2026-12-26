@@ -98,6 +98,37 @@ export type Database = {
           },
         ]
       }
+      admin_alerts: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          link: string | null
+          read: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          kind: string
+          link?: string | null
+          read?: boolean
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string | null
+          read?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
       admin_audit_log: {
         Row: {
           action: string
@@ -246,51 +277,81 @@ export type Database = {
       boutiques: {
         Row: {
           active: boolean
+          banner_url: string | null
+          category: string | null
           city: string | null
           color: string | null
           created_at: string
+          delivery_info: string | null
           description: string | null
+          district: string | null
           featured: boolean
+          hours: string | null
           icon: string | null
           id: string
           logo_url: string | null
           name: string
           owner_id: string | null
+          payment_methods: string[] | null
+          rejection_reason: string | null
+          return_policy: string | null
           slug: string
           sort_order: number
+          status: string
+          submitted_at: string | null
           whatsapp: string | null
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          banner_url?: string | null
+          category?: string | null
           city?: string | null
           color?: string | null
           created_at?: string
+          delivery_info?: string | null
           description?: string | null
+          district?: string | null
           featured?: boolean
+          hours?: string | null
           icon?: string | null
           id?: string
           logo_url?: string | null
           name: string
           owner_id?: string | null
+          payment_methods?: string[] | null
+          rejection_reason?: string | null
+          return_policy?: string | null
           slug: string
           sort_order?: number
+          status?: string
+          submitted_at?: string | null
           whatsapp?: string | null
         }
         Update: {
           active?: boolean
+          banner_url?: string | null
+          category?: string | null
           city?: string | null
           color?: string | null
           created_at?: string
+          delivery_info?: string | null
           description?: string | null
+          district?: string | null
           featured?: boolean
+          hours?: string | null
           icon?: string | null
           id?: string
           logo_url?: string | null
           name?: string
           owner_id?: string | null
+          payment_methods?: string[] | null
+          rejection_reason?: string | null
+          return_policy?: string | null
           slug?: string
           sort_order?: number
+          status?: string
+          submitted_at?: string | null
           whatsapp?: string | null
         }
         Relationships: []
@@ -538,6 +599,107 @@ export type Database = {
           vues?: number
         }
         Relationships: []
+      }
+      formation_orders: {
+        Row: {
+          amount: number
+          created_at: string
+          formation_id: string
+          id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          formation_id: string
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          formation_id?: string
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formation_orders_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      identity_verifications: {
+        Row: {
+          activity_path: string | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          doc_path: string
+          doc_type: string
+          id: string
+          reason: string | null
+          selfie_path: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_path?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          doc_path: string
+          doc_type: string
+          id?: string
+          reason?: string | null
+          selfie_path: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          activity_path?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          doc_path?: string
+          doc_type?: string
+          id?: string
+          reason?: string | null
+          selfie_path?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "identity_verifications_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "identity_verifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -1129,6 +1291,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          badge_verified: boolean
           country: string | null
           created_at: string
           full_name: string | null
@@ -1146,6 +1309,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
+          badge_verified?: boolean
           country?: string | null
           created_at?: string
           full_name?: string | null
@@ -1162,6 +1326,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          badge_verified?: boolean
           country?: string | null
           created_at?: string
           full_name?: string | null
@@ -2015,6 +2180,26 @@ export type Database = {
           },
         ]
       }
+      public_catalog: {
+        Row: {
+          boutique_id: string | null
+          category: string | null
+          created_at: string | null
+          currency: string | null
+          description: string | null
+          featured: boolean | null
+          id: string | null
+          image_url: string | null
+          price: number | null
+          sales_count: number | null
+          seller_id: string | null
+          slug: string | null
+          status: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       treasury_summary: {
         Row: {
           pending_payments: number | null
@@ -2054,6 +2239,7 @@ export type Database = {
         Returns: Json
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
+      buy_formation: { Args: { _formation_id: string }; Returns: Json }
       complete_product_payment: { Args: { _id: string }; Returns: Json }
       complete_saspay_withdrawal: {
         Args: { _id: string; _provider_id: string; _verification: Json }
@@ -2062,6 +2248,14 @@ export type Database = {
       credit_saspay_payment: { Args: { _id: string }; Returns: Json }
       decide_account_validation: {
         Args: { _approve: boolean; _reason?: string; _user_id: string }
+        Returns: Json
+      }
+      decide_identity_verification: {
+        Args: { _decision: string; _reason?: string | null; _verification_id: string }
+        Returns: Json
+      }
+      decide_shop_validation: {
+        Args: { _decision: string; _reason?: string | null; _shop_id: string }
         Returns: Json
       }
       delivery_fee_for: { Args: { _city: string }; Returns: number }
@@ -2146,11 +2340,25 @@ export type Database = {
         Args: { _amount: number; _destination: string; _method: string }
         Returns: Json
       }
+      save_my_shop_draft: { Args: { _data: Json }; Returns: Json }
       set_withdrawal_pin: {
         Args: { _current_pin?: string; _new_pin: string }
         Returns: Json
       }
       supprimer_push_abonnement: { Args: { p_endpoint: string }; Returns: Json }
+      submit_identity_verification: {
+        Args: {
+          _activity_path?: string
+          _doc_path: string
+          _doc_type: string
+          _selfie_path: string
+        }
+        Returns: string
+      }
+      submit_my_shop_for_validation: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       traiter_retrait: {
         Args: { p_decision: string; p_id: string; p_note?: string }
         Returns: Json
@@ -2214,8 +2422,8 @@ export type Tables<
         DefaultSchema["Views"])
     ? (DefaultSchema["Tables"] &
         DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
+      Row: infer R
+    }
       ? R
       : never
     : never
