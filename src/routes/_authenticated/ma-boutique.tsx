@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { myShopQuery } from '@/lib/shops.queries';
-import { saveMyShop, submitMyShopForValidation } from '@/lib/shops.functions';
+import { getMyShop, saveMyShop, submitMyShopForValidation } from '@/lib/shops.functions';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { AppErrorState, AppNotFound } from '@/components/AppErrorState';
@@ -50,7 +50,7 @@ interface ShopForm {
   return_policy: string;
 }
 
-type ShopData = Awaited<ReturnType<typeof myShopQuery>['queryFn']>;
+type ShopData = Awaited<ReturnType<typeof getMyShop>>;
 type ShopStatus = ShopData['status'];
 
 const STATUS_UI: Record<ShopStatus, { title: string; hint: string; card: string }> = {
@@ -129,7 +129,7 @@ function MyShop() {
   const submitShop = useMutation({
     mutationFn: async () => {
       await save({ data: draftPayload });
-      await submit({ data: {} });
+      await submit();
     },
     onSuccess: async () => {
       await refresh();
