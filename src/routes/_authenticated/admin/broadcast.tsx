@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/broadcast")({
   component: BroadcastPage,
@@ -120,7 +121,7 @@ function BroadcastPage() {
       <div className="flex items-center gap-3">
         <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary"><Megaphone className="h-5 w-5" /></div>
         <div>
-          <h1 className="text-2xl font-bold">Annonces</h1>
+          <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="text-2xl font-bold">Annonces</h1></div>
           <p className="text-sm text-muted-foreground">Messages affichés à tous les utilisateurs de l'application.</p>
         </div>
       </div>

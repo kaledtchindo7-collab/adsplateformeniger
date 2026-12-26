@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { generateReceipt } from "@/lib/receipt";
+import { Loader2 } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/payments")({
   component: PaymentsPage,
@@ -56,7 +58,7 @@ function PaymentsPage() {
     if (error) return toast.error(error.message);
     const res = data as any;
     if (res?.ok === false) return toast.error("Déjà traité");
-    toast.success("Paiement approuvé ✓ — Token généré");
+    toast.success("Paiement approuvé — Token généré");
     if (res?.token) {
       const link = `${window.location.origin}/auth?token=${res.token}`;
       setTokenModal({ link, name: row.profile?.full_name ?? "utilisateur" });
@@ -90,7 +92,7 @@ function PaymentsPage() {
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <h1 className="font-display text-2xl font-extrabold">Paiements</h1>
+          <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Paiements</h1></div>
           <p className="text-sm text-muted-foreground">Yelen Pay — validation manuelle</p>
         </div>
         <input
@@ -157,16 +159,16 @@ function PaymentsPage() {
                         <button
                           disabled={busy === r.id}
                           onClick={() => approve(r)}
-                          className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                         >
-                          ✓ Approuver
+                          {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Approuver
                         </button>
                         <button
                           disabled={busy === r.id}
                           onClick={() => reject(r.id)}
-                          className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                         >
-                          ✕ Rejeter
+                          {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Rejeter
                         </button>
                       </>
                     ) : (
@@ -186,7 +188,7 @@ function PaymentsPage() {
                       })}
                       className="rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted transition"
                     >
-                      📄 PDF
+                      PDF
                     </button>
                   </td>
                 </tr>
@@ -199,7 +201,7 @@ function PaymentsPage() {
       {tokenModal && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setTokenModal(null)}>
           <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-2xl border border-border" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-display text-lg font-extrabold mb-1">🎉 Compte activé</h3>
+            <h3 className="font-display text-lg font-extrabold mb-1">Compte activé</h3>
             <p className="text-xs text-muted-foreground mb-3">
               Lien unique de connexion (valable 24 h) pour <b>{tokenModal.name}</b>.
             </p>
@@ -208,12 +210,12 @@ function PaymentsPage() {
               <button
                 onClick={() => { navigator.clipboard.writeText(tokenModal.link); toast.success("Lien copié"); }}
                 className="rounded-md bg-slate-800 text-white text-xs font-bold py-2"
-              >📋 Copier</button>
+              >Copier</button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(`Bonjour ${tokenModal.name}, votre compte ADS est activé ! Connectez-vous : ${tokenModal.link} (valable 24h) 🎉`)}`}
                 target="_blank" rel="noreferrer"
                 className="rounded-md bg-green-600 text-white text-xs font-bold py-2 text-center"
-              >📤 WhatsApp</a>
+              >WhatsApp</a>
               <button
                 onClick={() => setTokenModal(null)}
                 className="rounded-md border border-border text-xs font-bold py-2"

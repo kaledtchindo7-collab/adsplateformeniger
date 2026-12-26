@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { PauseCircle, PlayCircle, Archive, RefreshCw } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/formations")({
   component: AdminFormations,
@@ -68,7 +69,7 @@ function AdminFormations() {
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-extrabold">Formations</h1>
+          <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Formations</h1></div>
           <p className="text-sm text-muted-foreground">Supervision des contenus créateurs.</p>
         </div>
         <button onClick={load} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent inline-flex items-center gap-1">
@@ -84,7 +85,7 @@ function AdminFormations() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto">
-        {([["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["suspendu", "Suspendues"], ["archive", "Archivées"]] as const).map(([v, l]) => (
+        {(["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["suspendu", "Suspendues"], ["archive", "Archivées"]] as const).map(([v, l]) => (
           <button key={v} onClick={() => setFilter(v)}
             className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${filter === v ? "bg-orange-500 text-white" : "bg-muted text-muted-foreground"}`}>
             {l}
