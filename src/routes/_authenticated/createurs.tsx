@@ -572,7 +572,7 @@ function CreatorsPage() {
                   {form.description_courte && <p className="text-xs text-slate-300">{form.description_courte}</p>}
                   {form.description && <p className="text-xs text-slate-400">{form.description}</p>}
                   {editing.type_fichier === "mp4" && editing.url_stockage && <video src={editing.url_stockage} controls className="w-full rounded-lg" />}
-                  {editing.type_fichier === "mp3" && editing.url_stockage && <audio src={editing.url_stockage} controls className="w-full rounded-lg" />}
+                  {editing.type_fichier === "mp3" && editing.url_stockage && <audio src={editing.url_stockage} controls className="w-full" />}
                   {(editing.type_fichier === "pdf" || editing.type_fichier === "zip") && editing.content_name && (
                     <div className="rounded-lg bg-slate-800 p-3 text-xs flex items-center gap-2">
                       <span className="grid place-items-center">{editing.type_fichier === "pdf" ? <FileText className="h-4 w-4" /> : <Package className="h-4 w-4" />}</span> {editing.content_name} · {fmtSize(editing.content_size)}
@@ -642,7 +642,7 @@ function CreatorsPage() {
         </button>
 
         <div className="flex gap-2 overflow-x-auto pt-1">
-          {(["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["archive", "Archivées"]] as const).map(([v, l]) => (
+          {([["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["archive", "Archivées"]] as const).map(([v, l]) => (
             <button key={v} onClick={() => setFilter(v)}
               className={`rounded-full px-3 py-1.5 text-[11px] font-bold whitespace-nowrap ${filter === v ? "bg-orange-500 text-white" : "bg-slate-800 text-slate-400"}`}>
               {l}
