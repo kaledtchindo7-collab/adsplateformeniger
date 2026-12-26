@@ -47,7 +47,7 @@ function CoursPage() {
           <ChevronLeft className="h-3 w-3" /> Retour aux formations
         </Link>
         <h1 className="font-display text-xl font-black">{formation?.titre ?? "Formation"}</h1>
-        {formation?.description && <p className="text-xs opacity-80 mt-1">{formation.description}</p>
+        {formation?.description && <p className="text-xs opacity-80 mt-1">{formation.description}</p>}
       </div>
 
       <div className="px-4 -mt-2 space-y-4">

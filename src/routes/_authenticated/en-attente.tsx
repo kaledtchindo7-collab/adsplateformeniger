@@ -108,7 +108,7 @@ function WaitingPage() {
             {String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
           </div>
           <div className="mt-4 flex items-center justify-center gap-2 text-xs">
-            <span className={`h-2.5 w-2.5 rounded-full ${indicator.color} animate-pulse" />
+            <span className={`h-2.5 w-2.5 rounded-full ${indicator.color} animate-pulse`} />
             <span className="text-muted-foreground">{indicator.label}</span>
           </div>
         </div>

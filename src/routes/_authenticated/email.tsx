@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth";
 import { Mail } from "lucide-react";
 import { BackArrow } from "@/components/BackArrow";
 
