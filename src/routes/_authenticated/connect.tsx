@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { Link as LinkIcon, Send } from "lucide-react";
+import { Send } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 
 export const Route = createFileRoute("/_authenticated/connect")({
   component: ConnectPage,
@@ -31,12 +32,26 @@ function ConnectPage() {
   const [contact, setContact] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = () =>
-    supabase
+  // Requête simple : la jointure « author:profiles!author_id » échoue en production
+  // (la table référence auth.users, pas profiles). On récupère les noms séparément,
+  // avec repli « Membre ADS » si un nom n'est pas lisible.
+  const load = async () => {
+    const { data: plain } = await supabase
       .from("ads_connect_posts")
-      .select("id,author_id,type,titre,contenu,prix,contact,created_at,author:profiles!author_id(full_name)")
-      .eq("status", "active").order("created_at", { ascending: false }).limit(100)
-      .then(({ data }) => setRows((data ?? []) as unknown as Post[]));
+      .select("id,author_id,type,titre,contenu,prix,contact,created_at")
+      .eq("status", "active").order("created_at", { ascending: false }).limit(100);
+    const rows = (plain ?? []) as unknown as Post[];
+    const ids = [...new Set(rows.map((r) => r.author_id).filter(Boolean))];
+    if (ids.length > 0) {
+      const { data: authors } = await supabase
+        .from("profiles").select("id,full_name").in("id", ids);
+      const byId = new Map(
+        ((authors ?? []) as { id: string; full_name: string | null }[]).map((a) => [a.id, a.full_name]),
+      );
+      for (const r of rows) r.author = { full_name: byId.get(r.author_id) ?? null };
+    }
+    setRows(rows);
+  };
 
   useEffect(() => {
     load();
@@ -57,23 +72,15 @@ function ConnectPage() {
     });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("Publié ✓");
+    toast.success("Publié");
     setTitre(""); setContenu(""); setPrix(""); setContact("");
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
-        <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500"><LinkIcon className="h-5 w-5" /></div>
-          <div>
-            <h1 className="font-display text-xl font-black">Ads Connect</h1>
-            <p className="text-xs opacity-70">Communauté · annonces · échanges</p>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background text-foreground pb-24">
+      <PageHeader title="ADS Connect" />
 
-      <div className="px-4 -mt-2 space-y-4">
+      <div className="mx-auto max-w-5xl px-4 py-4 space-y-4">
         <form onSubmit={post} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
           <div className="grid grid-cols-3 gap-2 text-xs">
             {(["annonce", "offre", "demande"] as const).map((t) => (
@@ -114,7 +121,7 @@ function ConnectPage() {
                 <span className="text-slate-500">par {p.author?.full_name ?? "Membre ADS"}</span>
                 {p.contact && (
                   <a href={`https://wa.me/${p.contact.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="ml-auto rounded-lg bg-emerald-600 px-3 py-1 font-bold">
-                    📱 Contacter
+                    Contacter
                   </a>
                 )}
               </div>
