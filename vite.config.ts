@@ -17,11 +17,18 @@ export default defineConfig({
   // les liaisons d'environnement sur Cloudflare Workers (avec repli sur process.env
   // si l'import échoue). Ce module n'existe que sur Cloudflare : sur les autres
   // cibles (Vercel, Node), Rollup échoue à le résoudre à la construction.
-  // On l'externalise donc ; à l'exécution l'import est intercepté par le repli
-  // du paquet et process.env est utilisé.
-  nitro: {
-    rollupConfig: {
-      external: ["cloudflare:workers"],
+  // On l'externalise donc côté environnement serveur (SSR/nitro) via la
+  // configuration Vite standard ; à l'exécution l'import est intercepté par le
+  // repli du paquet et process.env est utilisé.
+  vite: {
+    environments: {
+      ssr: {
+        build: {
+          rollupOptions: {
+            external: ["cloudflare:workers"],
+          },
+        },
+      },
     },
   },
   plugins: [mcpPlugin()],
