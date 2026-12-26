@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
-import { Store, ArrowLeft, ChevronLeft, ChevronRight, X, Truck, Plus, Upload, Loader2, Settings } from "lucide-react";
+import { Store, ArrowLeft, ChevronLeft, ChevronRight, X, Truck, Plus, Upload, Loader2, Settings, Image as ImageIcon, Package } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ProductShare } from "@/components/ProductShare";
@@ -167,7 +167,7 @@ function MyProductsPage() {
       {showForm && (
         <form onSubmit={submit} className="mb-8 rounded-xl border border-border bg-card/60 p-5 grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2 grid grid-cols-2 gap-2">
-            {[["digital", "💾 Numérique", "Fichier à télécharger"], ["physical", "📦 Physique / Service", "Livraison au client"]].map(([v, l, d]) => (
+            {[["digital", "Numérique", "Fichier à télécharger"], ["physical", "Physique / Service", "Livraison au client"]].map(([v, l, d]) => (
               <button type="button" key={v} onClick={() => setForm({ ...form, product_type: v })}
                 className={`rounded-lg border p-3 text-left ${form.product_type === v ? "border-primary bg-primary/10" : "border-border"}`}>
                 <div className="text-sm font-bold">{l}</div><div className="text-[11px] text-muted-foreground">{d}</div>
@@ -225,7 +225,7 @@ function MyProductsPage() {
               ))}
               {photos.length < MAX_PHOTOS && (
                 <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-background text-muted-foreground">
-                  <span className="text-2xl">{uploading ? "⏳" : "📷"}</span>
+                  <span className="grid place-items-center">{uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImageIcon className="h-6 w-6" />}</span>
                   <span className="px-1 text-center text-[10px] leading-tight">
                     {uploading ? "Envoi en cours..." : "Galerie ou appareil photo"}
                   </span>
@@ -269,7 +269,7 @@ function MyProductsPage() {
           {products.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card/60 p-3">
               <div className="h-16 w-16 rounded-lg bg-muted/40 grid place-items-center overflow-hidden shrink-0">
-                {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <span>📦</span>}
+                {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-6 w-6 text-muted-foreground" />}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-medium break-words">{p.title}</div>

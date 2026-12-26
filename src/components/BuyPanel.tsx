@@ -68,7 +68,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     if (r.status === "SUCCESS") {
       setFileUrl(r.url); setOwned(!!user);
       if (timer.current) window.clearInterval(timer.current);
-      if (!silent) toast.success("Paiement confirmé 🎉");
+      if (!silent) toast.success("Paiement confirmé");
       onPaid?.();
     } else if (["FAILED", "CANCELLED", "EXPIRED", "REJECTED", "NOT_FOUND"].includes(r.status)) {
       if (timer.current) window.clearInterval(timer.current);
@@ -95,7 +95,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     const { data, error } = await supabase.rpc("record_sale", { _product_id: product.id, ...(delivery ? { _delivery: delivery } : {}) });
     setBusy(false);
     if (error) return toast.error(error.message);
-    if ((data as { ok?: boolean })?.ok) { toast.success("Achat confirmé 🎉"); setOwned(true); onPaid?.(); }
+    if ((data as { ok?: boolean })?.ok) { toast.success("Achat confirmé"); setOwned(true); onPaid?.(); }
   }
 
   async function payMomo() {
@@ -158,12 +158,12 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
   if (owned || status === "SUCCESS") {
     return (
       <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3">
-        <div className="font-bold text-emerald-500">✅ Produit acheté</div>
+        <div className="font-bold text-emerald-500">Produit acheté</div>
         {physical ? (
           <div className="space-y-2 text-sm">
-            <p className="text-muted-foreground">🚚 Votre commande est enregistrée. Le vendeur va vous contacter pour la livraison.</p>
+            <p className="text-muted-foreground">Votre commande est enregistrée. Le vendeur va vous contacter pour la livraison.</p>
             <a href={`https://wa.me/22787379715?text=${encodeURIComponent(`Bonjour, j'ai acheté « ${product.title} » sur ADS. Merci pour la livraison.`)}`} target="_blank" rel="noopener noreferrer"
-              className="block w-full rounded-lg bg-emerald-600 py-3 text-center font-bold text-primary-foreground">💬 Contacter sur WhatsApp</a>
+              className="block w-full rounded-lg bg-emerald-600 py-3 text-center font-bold text-primary-foreground">Contacter sur WhatsApp</a>
           </div>
         ) : status === "SUCCESS" && !fileUrl && !user ? (
           <p className="text-sm text-muted-foreground">Le téléchargement sera disponible si le vendeur a joint un fichier. Sinon, contactez la boutique.</p>
@@ -207,7 +207,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     <div className="rounded-xl border border-border p-4 space-y-3">
       {physical && (
         <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
-          <div className="text-sm font-bold">🚚 Détails de livraison</div>
+          <div className="text-sm font-bold">Détails de livraison</div>
           <select value={city} onChange={(e) => setCity(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
             {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
