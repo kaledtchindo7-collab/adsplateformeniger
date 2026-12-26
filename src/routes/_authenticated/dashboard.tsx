@@ -3,14 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Eye, EyeOff, X, LogOut, RefreshCw, Wallet, Check, Clock, TrendingUp,
-  GraduationCap, Store, CreditCard, BarChart3, Truck, Coins, Users,
-  Home, User, Package, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Plus, Settings
+  GraduationCap, Store, Truck, Briefcase, Plus, Settings,
+  BadgeCheck, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, QrCode, Download, ArrowRight,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { BroadcastBanner } from "@/components/BroadcastBanner";
 import { Button } from "@/components/ui/button";
 import { NotificationsBell } from "@/components/NotificationsBell";
+import { QrScanner } from "@/components/QrScanner";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
@@ -27,7 +28,27 @@ interface DashData {
   level: string;
   validated: number;
   pending: number;
+  badge_verified: boolean;
 }
+
+interface Operation {
+  type: string;
+  amount: number;
+  created_at: string;
+}
+
+const OPERATION_LABELS: Record<string, string> = {
+  depot: "Dépôt",
+  retrait: "Retrait",
+  transfert: "Transfert",
+  transfert_recu: "Transfert reçu",
+  vente: "Vente",
+  sale: "Vente",
+  commission: "Commission",
+  parrainage: "Parrainage",
+  referral: "Parrainage",
+  bonus: "Bonus",
+};
 
 function firstName(full?: string | null, email?: string | null) {
   if (full && full.trim()) return full.trim().split(/\s+/)[0];
@@ -35,34 +56,43 @@ function firstName(full?: string | null, email?: string | null) {
   return "membre";
 }
 
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return "Bonjour";
+  if (h < 18) return "Bon après-midi";
+  return "Bonsoir";
+}
+
 function Dashboard() {
   const { user, status, loading } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState<DashData | null>(null);
+  const [ops, setOps] = useState<Operation[]>([]);
   const [masked, setMasked] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("ads_mask_balance") === "1";
   });
   const [showQr, setShowQr] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const prevBalance = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
     setRefreshing(true);
-    const [{ data: w }, { data: prof }, { data: stats }, { count: validated }, { count: pending }] = await Promise.all([
+    const [{ data: w }, { data: prof }, { data: stats }, { count: validated }, { count: pending }, { data: badgeRow }, { data: tx }] = await Promise.all([
       supabase.from("wallets").select("balance,total_earned").eq("user_id", user.id).maybeSingle(),
       supabase.from("profiles").select("full_name,referral_code,member_number").eq("id", user.id).maybeSingle(),
       supabase.from("user_stats").select("active_referrals,total_sales,level").eq("user_id", user.id).maybeSingle(),
       supabase.from("payment_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "approved"),
       supabase.from("payment_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "pending"),
+      // Tolérant : la colonne n'existe pas avant la migration → badge simplement absent
+      supabase.from("profiles").select("badge_verified").eq("id", user.id).maybeSingle(),
+      supabase.from("wallet_transactions").select("type,amount,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(3),
     ]);
     const p = prof as { full_name?: string; referral_code?: string; member_number?: number } | null;
     const s = stats as { active_referrals?: number; total_sales?: number; level?: string } | null;
-    const bal = Number(w?.balance ?? 0);
-    prevBalance.current = bal;
     setData({
-      balance: bal,
+      balance: Number(w?.balance ?? 0),
       total_earned: Number(w?.total_earned ?? 0),
       active_referrals: s?.active_referrals ?? 0,
       total_sales: s?.total_sales ?? 0,
@@ -72,7 +102,9 @@ function Dashboard() {
       level: s?.level ?? "Débutant",
       validated: validated ?? 0,
       pending: pending ?? 0,
+      badge_verified: Boolean((badgeRow as { badge_verified?: boolean } | null)?.badge_verified),
     });
+    setOps((tx as Operation[] | null) ?? []);
     setTimeout(() => setRefreshing(false), 400);
   }, [user]);
 
@@ -106,15 +138,16 @@ function Dashboard() {
 
   if (loading || !user || !data) {
     return (
-      <div className="min-h-screen bg-slate-950 px-4 pt-6 space-y-4">
-        <div className="h-16 animate-pulse rounded-2xl bg-slate-800" />
-        <div className="h-40 animate-pulse rounded-3xl bg-slate-800" />
-        <div className="grid grid-cols-3 gap-3">
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-800" />
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-800" />
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-800" />
+      <div className="min-h-screen bg-background px-4 pt-6 space-y-4">
+        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
+        <div className="h-40 animate-pulse rounded-3xl bg-muted" />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-24 animate-pulse rounded-2xl bg-muted" />
         </div>
-        <p className="pt-2 text-center text-xs text-slate-500">Chargement de votre tableau de bord…</p>
+        <p className="pt-2 text-center text-xs text-muted-foreground">Chargement de votre tableau de bord…</p>
       </div>
     );
   }
@@ -128,305 +161,235 @@ function Dashboard() {
     : "";
 
   return (
-    <div className="min-h-screen bg-slate-950 pb-24">
-      {/* HEADER dégradé */}
-      <div
-        className="px-4 pt-6 pb-8 text-white"
-        style={{ background: "linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #4C1D95 100%)" }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 shadow-lg">
-              <span className="font-display text-lg font-black">A</span>
+    <div className="min-h-screen bg-background pb-6">
+      {/* BLOC 1 — En-tête compact : salutation + badge Vérifié + cloche */}
+      <header className="border-b border-border bg-card/60 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 font-display text-base font-black text-primary">
+              {prenom.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] font-bold tracking-widest text-yellow-300">BIENVENUE</div>
-              <div className="truncate font-display text-base font-extrabold uppercase">{prenom}</div>
-              <div className="truncate text-[11px] opacity-70">{user.email}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="truncate font-display text-base font-extrabold text-foreground">
+                  {greeting()}, {prenom}
+                </span>
+                {data.badge_verified && (
+                  <span
+                    title="Compte vérifié par ADS"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold text-success"
+                  >
+                    <BadgeCheck className="h-3.5 w-3.5" /> Vérifié
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-[11px] text-muted-foreground">
+                <span className="font-mono">{memberId}</span> · {status === "active" ? "Compte actif" : "En attente"}
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5">
             <NotificationsBell />
-            <button onClick={signOut} aria-label="Déconnexion" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20 transition">
+            <button
+              onClick={signOut}
+              aria-label="Déconnexion"
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            >
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* CONTENU */}
-      <div className="px-4 -mt-6 space-y-4">
+      <div className="mx-auto max-w-5xl space-y-4 px-4 pt-4">
         <BroadcastBanner />
+
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button asChild className="h-12 bg-gold text-gold-foreground hover:bg-gold/90">
-            <Link to="/produits"><Plus />Publier un autre produit</Link>
+          <Button asChild className="h-11 bg-primary text-primary-foreground hover:bg-primary/90">
+            <Link to="/produits"><Plus className="h-4 w-4" />Publier un produit</Link>
           </Button>
-          <Button asChild variant="secondary" className="h-12">
-            <Link to="/parametres"><Settings />Paramètres et notifications</Link>
+          <Button asChild variant="secondary" className="h-11">
+            <Link to="/parametres"><Settings className="h-4 w-4" />Paramètres</Link>
           </Button>
         </div>
 
-        {/* CARTE WALLET */}
-        <div className="rounded-3xl bg-white p-5 shadow-2xl">
+        {/* BLOC 2 — Carte Portefeuille */}
+        <section aria-label="Portefeuille" className="rounded-3xl border border-border bg-card p-5 shadow-card">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary">
                 <Wallet className="h-4 w-4" />
-              </div>
+              </span>
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                  SOLDE WALLET ADS
+                <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  Solde Wallet ADS
                 </div>
-                <div className="text-[11px] text-slate-400">Disponible</div>
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <span className={`h-1.5 w-1.5 rounded-full ${status === "active" ? "bg-success" : "bg-amber-400"}`} />
+                  Disponible
+                </div>
               </div>
             </div>
             <button
               onClick={load}
-              aria-label="Rafraîchir"
-              className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
+              aria-label="Rafraîchir le solde"
+              className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
             </button>
           </div>
 
           <div className="mt-4 flex items-center justify-center gap-3">
-            <div className="font-display text-3xl font-black text-slate-900 tabular-nums">
+            <div className="font-display text-3xl font-black tabular-nums text-foreground">
               {hide(fmt(data.balance))}
             </div>
-            <button onClick={toggleMask} className="text-slate-400 hover:text-slate-700">
+            <button
+              onClick={toggleMask}
+              aria-label={masked ? "Afficher le solde" : "Masquer le solde"}
+              className="text-muted-foreground transition hover:text-foreground"
+            >
               {masked ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
             </button>
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-            <div className="flex items-center gap-2 text-xs">
-              <span className={`h-2 w-2 rounded-full ${status === "active" ? "bg-emerald-500" : "bg-yellow-400"} animate-pulse`} />
-              <span className="font-semibold text-slate-600">
-                {status === "active" ? "Compte actif" : "En attente"}
-              </span>
-            </div>
-            {refLink && (
-              <button onClick={() => setShowQr(true)} className="rounded-lg bg-white p-1 border border-slate-200 hover:scale-105 transition">
-                <QRCodeSVG value={refLink} size={40} level="M" />
-              </button>
-            )}
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <Link to="/depot" className="flex items-center justify-center gap-1.5 rounded-xl bg-primary px-2 py-3 text-xs font-bold text-primary-foreground shadow transition hover:bg-primary/90">
+              <ArrowDownLeft className="h-4 w-4 shrink-0" />Déposer
+            </Link>
+            <Link to="/retrait" className="flex items-center justify-center gap-1.5 rounded-xl bg-secondary px-2 py-3 text-xs font-bold text-secondary-foreground shadow transition hover:bg-secondary/80">
+              <ArrowUpRight className="h-4 w-4 shrink-0" />Retirer
+            </Link>
+            <Link to="/transfert" className="flex items-center justify-center gap-1.5 rounded-xl bg-secondary px-2 py-3 text-xs font-bold text-secondary-foreground shadow transition hover:bg-secondary/80">
+              <ArrowLeftRight className="h-4 w-4 shrink-0" />Transférer
+            </Link>
           </div>
-        </div>
 
-        {/* BLOC 3 STATS */}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setShowScanner(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-2 py-2.5 text-xs font-semibold text-foreground transition hover:border-primary/60"
+            >
+              <QrCode className="h-4 w-4 shrink-0 text-primary" />Scanner QR
+            </button>
+            <button
+              type="button"
+              onClick={() => refLink && setShowQr(true)}
+              disabled={!refLink}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-2 py-2.5 text-xs font-semibold text-foreground transition hover:border-primary/60 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4 shrink-0 text-primary" />Recevoir
+            </button>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5 text-success" />{data.validated} validés</span>
+            <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-amber-400" />{data.pending} en attente</span>
+            <span className="inline-flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5 text-primary" />Total gagné {hide(fmt(data.total_earned))}</span>
+          </div>
+        </section>
+
+        {/* BLOC 3 — Grille 2×2 des 4 pôles */}
+        <section aria-label="Pôles ADS">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Vos pôles</h2>
+            <Link to="/services" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+              Tout voir <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <PoleLink to="/ma-boutique" icon={<Store className="h-6 w-6" />} label="Boutiques" desc="Ma boutique, produits, commandes" />
+            <PoleLink to="/formations" icon={<GraduationCap className="h-6 w-6" />} label="Formations" desc="Apprendre et vendre des cours" />
+            <PoleLink to="/monetisation" icon={<Briefcase className="h-6 w-6" />} label="Monétisation" desc="Ventes, parrainage, créateurs" />
+            <PoleLink to="/livraison" icon={<Truck className="h-6 w-6" />} label="Livraison" desc="Livrer vos commandes partout" />
+          </div>
+        </section>
+
+        {/* Statistiques rapides */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-white p-3 shadow">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-100 text-emerald-600">
-              <Check className="h-4 w-4" />
-            </div>
-            <div className="mt-2 font-display text-xl font-black text-slate-900">{data.validated}</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">VALIDÉS</div>
-          </div>
-          <div className="rounded-2xl bg-white p-3 shadow">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-yellow-100 text-yellow-600">
-              <Clock className="h-4 w-4" />
-            </div>
-            <div className="mt-2 font-display text-xl font-black text-slate-900">{data.pending}</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">EN ATTENTE</div>
-          </div>
-          <div className="rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 p-3 shadow text-white">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-white/20">
-              <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="mt-2 font-display text-xl font-black">{data.validated + data.pending}</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider opacity-90">TOTAL</div>
-          </div>
+          <MiniStat label="VENTES" value={data.total_sales} />
+          <MiniStat label="FILLEULS" value={data.active_referrals} />
+          <MiniStat label="NIVEAU" value={data.level} small />
         </div>
 
-        {/* ACTIONS RAPIDES SANS ÉMOJIS */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <Link to="/depot" className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 text-white px-3 py-3 text-xs font-bold text-center shadow-lg transition-opacity hover:opacity-90">
-            <ArrowDownLeft className="h-4 w-4 shrink-0" />
-            <span>Déposer</span>
-          </Link>
-          <Link to="/retrait" className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-white px-3 py-3 text-xs font-bold text-center shadow-lg transition-colors hover:bg-slate-700">
-            <ArrowUpRight className="h-4 w-4 shrink-0" />
-            <span>Retirer</span>
-          </Link>
-          <Link to="/transfert" className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 text-white px-3 py-3 text-xs font-bold text-center shadow-lg transition-colors hover:bg-slate-700">
-            <ArrowLeftRight className="h-4 w-4 shrink-0" />
-            <span>Transférer</span>
-          </Link>
-        </div>
-
-        {/* 1. PÔLE COMMERCE */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="h-3.5 w-1 rounded-full bg-emerald-500" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Mon Commerce</h3>
-          </div>
-          <div className="grid grid-cols-3 gap-2.5">
-            <Link to="/ma-boutique" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-emerald-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400">
-                <Store className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Ma Boutique</span>
-            </Link>
-            <Link to="/produits" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-emerald-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400">
-                <Package className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Mes Produits</span>
-            </Link>
-            <Link to="/commandes-vendeur" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-emerald-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400">
-                <Truck className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Commandes</span>
+        {/* BLOC 4 — Dernières opérations */}
+        <section aria-label="Dernières opérations" className="rounded-2xl border border-border bg-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Dernières opérations</h2>
+            <Link to="/suivi" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+              Historique complet <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-        </div>
-
-        {/* 2. PÔLE NÉOBANQUE */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="h-3.5 w-1 rounded-full bg-orange-500" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Finance & Moyens de paiement</h3>
-          </div>
-          <div className="grid grid-cols-3 gap-2.5">
-            <Link to="/carte" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-orange-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-orange-500/10 text-orange-400">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Carte Virtuelle</span>
-            </Link>
-            <Link to="/wallet" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-orange-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-orange-500/10 text-orange-400">
-                <Wallet className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Portefeuille</span>
-            </Link>
-            <Link to="/suivi" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-orange-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-orange-500/10 text-orange-400">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Historique</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* 3. PÔLE ACADÉMIE & RÉSEAU */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="h-3.5 w-1 rounded-full bg-blue-500" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Formations & Réseau</h3>
-          </div>
-          <div className="grid grid-cols-3 gap-2.5">
-            <Link to="/formations" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-blue-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-blue-500/10 text-blue-400">
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Formations</span>
-            </Link>
-            <Link to="/createurs" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-blue-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-blue-500/10 text-blue-400">
-                <Users className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Créateurs</span>
-            </Link>
-            <Link to="/parrainage" className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-3 text-center transition hover:border-blue-500/50">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-blue-500/10 text-blue-400">
-                <Coins className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium">Parrainage</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Stats rapides */}
-        <div>
-          <div className="flex items-center gap-2 mt-2 mb-3">
-            <span className="h-4 w-1 rounded-full bg-emerald-500" />
-            <h2 className="font-display text-sm font-black text-white uppercase tracking-wider">
-              Statistiques rapides
-            </h2>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <MiniStat label="VENTES" value={data.total_sales} tint="orange" />
-            <MiniStat label="FILLEULS" value={data.active_referrals} tint="blue" />
-            <MiniStat label="NIVEAU" value={data.level} tint="purple" small />
-          </div>
-        </div>
-
-        <div className="text-center text-[11px] text-slate-500 pt-2">
-          <span className="font-mono">{memberId}</span> · Total gagné{" "}
-          <span className="font-bold text-emerald-400">{hide(fmt(data.total_earned))}</span>
-        </div>
+          {ops.length === 0 ? (
+            <p className="py-3 text-center text-xs text-muted-foreground">Aucune opération pour le moment.</p>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {ops.map((op, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-foreground">
+                      {OPERATION_LABELS[op.type?.toLowerCase()] ?? op.type}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {new Date(op.created_at).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    </div>
+                  </div>
+                  <div className={`shrink-0 text-sm font-bold tabular-nums ${Number(op.amount) >= 0 ? "text-success" : "text-destructive"}`}>
+                    {Number(op.amount) >= 0 ? "+" : ""}{Number(op.amount).toLocaleString("fr-FR")}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
-      {/* BOTTOM NAV */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800">
-        <div className="grid grid-cols-5 max-w-md mx-auto">
-          <NavItem to="/dashboard" icon={<Home className="h-5 w-5" />} label="Accueil" active />
-          <NavItem to="/formations" icon={<GraduationCap className="h-5 w-5" />} label="Formations" />
-          <NavItem to="/store" icon={<Store className="h-5 w-5" />} label="Store" />
-          <NavItem to="/carte" icon={<CreditCard className="h-5 w-5" />} label="Carte" />
-          <NavItem to="/parrainage" icon={<User className="h-5 w-5" />} label="Profil" />
-        </div>
-      </nav>
-
-      {/* Popup QR */}
+      {/* Popup QR : recevoir / parrainage */}
       {showQr && refLink && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setShowQr(false)}>
-          <div className="relative bg-white rounded-2xl p-6 max-w-xs w-full text-center" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setShowQr(false)} className="absolute top-2 right-2 text-gray-500 hover:text-black">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setShowQr(false)}>
+          <div className="relative w-full max-w-xs rounded-2xl border border-border bg-card p-6 text-center" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowQr(false)} aria-label="Fermer" className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
               <X className="h-5 w-5" />
             </button>
-            <QRCodeSVG value={refLink} size={240} level="H" />
-            <div className="mt-3 font-mono text-lg font-bold text-gray-900">{data.referral_code}</div>
-            <div className="mt-1 text-xs text-gray-600 break-all">{refLink}</div>
-            <div className="mt-4 flex gap-2">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Rejoins-moi sur ADS avec mon code ${data.referral_code} 👉 ${refLink}`)}`}
-                target="_blank" rel="noreferrer"
-                className="flex-1 rounded-lg bg-emerald-600 text-white text-xs font-bold py-2"
-              >Partager WhatsApp</a>
-            </div>
+            <div className="grid place-items-center rounded-xl bg-white p-3"><QRCodeSVG value={refLink} size={200} level="H" /></div>
+            <div className="mt-3 font-mono text-lg font-bold text-foreground">{data.referral_code}</div>
+            <div className="mt-1 break-all text-xs text-muted-foreground">{refLink}</div>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Rejoins-moi sur ADS avec mon code ${data.referral_code} : ${refLink}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 block rounded-lg bg-success py-2.5 text-xs font-bold text-success-foreground"
+            >
+              Partager sur WhatsApp
+            </a>
           </div>
         </div>
       )}
+
+      {/* Scanner QR */}
+      {showScanner && <QrScanner onClose={() => setShowScanner(false)} />}
     </div>
   );
 }
 
-function Service({ to, icon, label, bg }: { to: string; icon: React.ReactNode; label: string; bg: string }) {
-  return (
-    <Link to={to} className="flex flex-col items-center gap-1.5 group">
-      <div className={`grid h-14 w-14 place-items-center rounded-2xl ${bg} text-white shadow-lg group-active:scale-95 transition`}>
-        {icon}
-      </div>
-      <div className="text-[10px] font-semibold text-center text-slate-300 leading-tight">{label}</div>
-    </Link>
-  );
-}
-
-function MiniStat({ label, value, tint, small }: { label: string; value: string | number; tint: "orange" | "blue" | "purple"; small?: boolean }) {
-  const map = {
-    orange: "bg-orange-500/10 text-orange-400 border-orange-500/30",
-    blue: "bg-blue-500/10 text-blue-400 border-blue-500/30",
-    purple: "bg-purple-500/10 text-purple-400 border-purple-500/30",
-  };
-  return (
-    <div className={`rounded-2xl border p-3 ${map[tint]}`}>
-      <div className="text-[10px] font-bold uppercase tracking-widest opacity-80">{label}</div>
-      <div className={`mt-1 font-display font-black text-white ${small ? "text-sm" : "text-xl"}`}>{value}</div>
-    </div>
-  );
-}
-
-function NavItem({ to, icon, label, active }: { to: string; icon: React.ReactNode; label: string; active?: boolean }) {
+function PoleLink({ to, icon, label, desc }: { to: string; icon: React.ReactNode; label: string; desc: string }) {
   return (
     <Link
       to={to}
-      className={`flex flex-col items-center gap-0.5 py-2.5 ${active ? "text-orange-500" : "text-slate-400 hover:text-white"}`}
+      className="flex flex-col items-start gap-2 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/60 hover:bg-accent/40"
     >
-      {icon}
-      <span className="text-[10px] font-semibold">{label}</span>
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 text-primary">{icon}</span>
+      <span className="text-sm font-bold text-foreground">{label}</span>
+      <span className="text-[11px] leading-tight text-muted-foreground">{desc}</span>
     </Link>
+  );
+}
+
+function MiniStat({ label, value, small }: { label: string; value: string | number; small?: boolean }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-3">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground opacity-80">{label}</div>
+      <div className={`mt-1 truncate font-display font-black text-foreground ${small ? "text-sm" : "text-xl tabular-nums"}`}>{value}</div>
+    </div>
   );
 }
