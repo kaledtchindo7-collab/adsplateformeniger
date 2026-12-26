@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Calendar, MapPin, Phone, CheckCircle2 } from "lucide-react";
 import bannerImg from "@/assets/banner-business-ads.jpg";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/evenements")({
   head: () => ({
@@ -34,6 +35,7 @@ function Evenements() {
     <>
       <section className="bg-hero">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <BackArrow className="mb-4 -ml-2 text-primary-foreground" />
           <span className="inline-flex items-center rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold">
             Bien Business ADS présente
           </span>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Truck, MapPin, MessageCircle } from "lucide-react";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/livraison")({
   component: LivraisonPage,
@@ -41,12 +42,13 @@ function LivraisonPage() {
   const waLink = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waMessage)}`;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+    <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
         <div className="flex items-center gap-3">
+          <BackArrow />
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600"><Truck className="h-5 w-5" /></div>
           <div>
-            <h1 className="font-display text-xl font-black">Livraison Niger 🇳🇪</h1>
+            <h1 className="font-display text-xl font-black">Livraison Niger</h1>
             <p className="text-xs opacity-70 flex items-center gap-1"><MapPin className="h-3 w-3" /> Exclusif Niger · toutes régions</p>
           </div>
         </div>
@@ -59,7 +61,7 @@ function LivraisonPage() {
           <div>
             <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pays</label>
             <div className="mt-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm font-semibold flex items-center gap-2">
-              🇳🇪 Niger <span className="text-xs text-slate-500">(+227)</span>
+              Niger <span className="text-xs text-slate-500">(+227)</span>
               <span className="ml-auto text-[10px] rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5">Verrouillé</span>
             </div>
           </div>

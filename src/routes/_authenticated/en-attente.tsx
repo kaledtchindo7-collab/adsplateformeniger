@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Clock, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -78,7 +79,7 @@ function WaitingPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="max-w-md text-center rounded-2xl border border-red-500/40 bg-card/80 p-8">
-          <div className="mx-auto h-14 w-14 grid place-items-center rounded-full bg-red-500/15 text-red-500 text-2xl">✕</div>
+          <div className="mx-auto h-14 w-14 grid place-items-center rounded-full bg-red-500/15 text-red-500"><X className="h-7 w-7" /></div>
           <h1 className="mt-4 font-display text-xl font-bold">Inscription refusée</h1>
           {validation.reason && (
             <p className="mt-2 text-sm text-muted-foreground">Motif : {validation.reason}</p>
@@ -95,7 +96,7 @@ function WaitingPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg rounded-2xl border border-border/60 bg-card/80 backdrop-blur p-8 text-center shadow-elegant">
-        <div className="mx-auto h-16 w-16 grid place-items-center rounded-full bg-hero text-gold text-2xl">⏳</div>
+        <div className="mx-auto h-16 w-16 grid place-items-center rounded-full bg-hero text-gold"><Clock className="h-8 w-8" /></div>
         <h1 className="mt-4 font-display text-2xl font-extrabold">Compte en attente de validation</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Un administrateur va vérifier votre inscription sous <strong>24 heures</strong>.
@@ -107,7 +108,7 @@ function WaitingPage() {
             {String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
           </div>
           <div className="mt-4 flex items-center justify-center gap-2 text-xs">
-            <span className={`h-2.5 w-2.5 rounded-full ${indicator.color} animate-pulse`} />
+            <span className={`h-2.5 w-2.5 rounded-full ${indicator.color} animate-pulse" />
             <span className="text-muted-foreground">{indicator.label}</span>
           </div>
         </div>

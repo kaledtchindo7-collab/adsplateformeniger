@@ -37,17 +37,17 @@ function CoursPage() {
       user_id: user.id, formation_id: id, cours_id: coursId,
       progression_pct: pct, termine: pct >= 100,
     }, { onConflict: "user_id,formation_id,cours_id" });
-    toast.success(pct >= 100 ? "Cours terminé ✓" : "Progression enregistrée");
+    toast.success(pct >= 100 ? "Cours terminé" : "Progression enregistrée");
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-4 pb-6" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+    <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+      <div className="px-4 pt-4 pb-6" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
         <Link to="/formations" className="inline-flex items-center gap-1 text-xs opacity-70 mb-3">
           <ChevronLeft className="h-3 w-3" /> Retour aux formations
         </Link>
         <h1 className="font-display text-xl font-black">{formation?.titre ?? "Formation"}</h1>
-        {formation?.description && <p className="text-xs opacity-80 mt-1">{formation.description}</p>}
+        {formation?.description && <p className="text-xs opacity-80 mt-1">{formation.description}</p>
       </div>
 
       <div className="px-4 -mt-2 space-y-4">
@@ -70,7 +70,7 @@ function CoursPage() {
               <p className="text-sm text-slate-400">Contenu en préparation.</p>
             )}
             <button onClick={() => markProgress(active.id, 100)} className="mt-3 text-xs rounded-lg bg-emerald-600 px-3 py-1.5 font-bold">
-              ✓ Marquer terminé
+              Marquer terminé
             </button>
           </div>
         )}

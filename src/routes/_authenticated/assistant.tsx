@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, Bot, Send, Sparkles } from "lucide-react";
 import { askAssistant } from "@/lib/ai-assistant.functions";
 import { toast } from "sonner";
 
@@ -17,7 +17,7 @@ const SUGGESTIONS = [
 
 function AssistantPage() {
   const [messages, setMessages] = useState<Msg[]>([
-    { role: "assistant", content: "Bonjour 👋 Je suis ADS Assistant. Comment puis-je vous aider aujourd'hui ?" },
+    { role: "assistant", content: "Bonjour, je suis ADS Assistant. Comment puis-je vous aider aujourd'hui ?" },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -56,7 +56,7 @@ function AssistantPage() {
       </div>
 
       <div className="mt-4 flex items-center gap-3">
-        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-700 grid place-items-center text-2xl shadow-elegant">🤖</div>
+        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-700 grid place-items-center shadow-elegant"><Bot className="h-6 w-6 text-white" /></div>
         <div>
           <h1 className="font-display text-2xl font-extrabold">ADS Assistant</h1>
           <div className="text-xs text-muted-foreground">Votre guide intelligent 24/7</div>
