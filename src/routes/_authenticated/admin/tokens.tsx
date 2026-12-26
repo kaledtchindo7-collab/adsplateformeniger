@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/tokens")({
   component: TokensPage,
@@ -40,14 +41,14 @@ function TokensPage() {
       created_by: user.id,
     });
     if (error) return toast.error(error.message);
-    toast.success("Token créé ✓");
+    toast.success("Token créé");
     setLabel(""); setMaxUses(1); setExpires("");
     load();
   }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      <h1 className="font-display text-2xl font-extrabold mb-1">Générateur de liens & tokens</h1>
+      <div className="mb-1 flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Générateur de liens & tokens</h1></div>
       <p className="text-sm text-muted-foreground mb-6">Créez des liens d'invitation ou d'accès sécurisés.</p>
 
       <form onSubmit={create} className="rounded-xl border border-border bg-card/60 p-5 grid gap-3 sm:grid-cols-2 mb-8">

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/treasury")({
   component: TreasuryPage,
@@ -39,7 +40,7 @@ function TreasuryPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">💰 Trésorerie</h1>
+      <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="text-2xl font-bold">Trésorerie</h1></div>
       {!s ? (
         <p className="text-muted-foreground">Chargement…</p>
       ) : (

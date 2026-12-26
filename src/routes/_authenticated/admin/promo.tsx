@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/promo")({
   component: PromoPage,
@@ -73,7 +74,7 @@ function PromoPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">🎟️ Codes Promo</h1>
+      <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="text-2xl font-bold">Codes Promo</h1></div>
 
       <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
         <h2 className="font-semibold">Créer un code</h2>

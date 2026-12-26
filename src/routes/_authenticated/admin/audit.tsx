@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/audit")({
   component: AuditPage,
@@ -29,7 +30,7 @@ function AuditPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <h1 className="font-display text-2xl font-extrabold mb-6">Journal d'audit admin</h1>
+      <div className="mb-6 flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Journal d'audit admin</h1></div>
       {rows === null ? (
         <div className="text-sm text-muted-foreground">Chargement...</div>
       ) : (

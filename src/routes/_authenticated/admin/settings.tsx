@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: SettingsPage,
@@ -51,7 +52,7 @@ function SettingsPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
-      <h1 className="font-display text-2xl font-extrabold mb-6">Paramètres plateforme</h1>
+      <div className="mb-6 flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Paramètres plateforme</h1></div>
       <div className="space-y-3">
         {FIELDS.map((f) => (
           <div key={f.key} className="rounded-xl border border-border bg-card/60 p-4">

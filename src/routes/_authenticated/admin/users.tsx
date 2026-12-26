@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { BackArrow } from "@/components/BackArrow";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
   component: UsersPage,
@@ -71,7 +72,7 @@ function UsersPage() {
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <h1 className="font-display text-2xl font-extrabold">Utilisateurs</h1>
+          <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Utilisateurs</h1></div>
           <p className="text-sm text-muted-foreground">{rows?.length ?? 0} comptes</p>
         </div>
         <input
@@ -123,7 +124,7 @@ function UsersPage() {
                           href={waLink} target="_blank" rel="noreferrer"
                           className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                         >
-                          💬 WhatsApp
+                          WhatsApp
                         </a>
                       )}
                       <button

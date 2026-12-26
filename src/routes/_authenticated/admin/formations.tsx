@@ -85,7 +85,7 @@ function AdminFormations() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto">
-        {(["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["suspendu", "Suspendues"], ["archive", "Archivées"]] as const).map(([v, l]) => (
+        {([ ["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["suspendu", "Suspendues"], ["archive", "Archivées"] ] as const).map(([v, l]) => (
           <button key={v} onClick={() => setFilter(v)}
             className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${filter === v ? "bg-orange-500 text-white" : "bg-muted text-muted-foreground"}`}>
             {l}
