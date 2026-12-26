@@ -1,8 +1,12 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
+import { Eye, EyeOff, ArrowLeft, MessageCircle, Mail, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { AuthHero } from "@/components/AuthHero";
+import { SubmitButton } from "@/components/SubmitButton";
+import { COUNTRIES, getCountry } from "@/components/Flags";
 import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export const Route = createFileRoute("/auth")({
@@ -16,20 +20,18 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const signupSchema = z.object({
-  full_name: z.string().trim().min(2, "Nom trop court").max(80),
-  email: z.string().trim().email("Email invalide").max(200),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?227\d{8}$/, "Numéro WhatsApp Niger requis (ex : +22787000000)"),
-  country: z.string().trim().min(2).max(60),
-  password: z.string().min(8, "Mot de passe : 8 caractères minimum").max(72),
-});
+const SUPPORT_URL = "https://wa.me/22787379715";
 
 const loginSchema = z.object({
-  email: z.string().trim().email().max(200),
-  password: z.string().min(1).max(72),
+  email: z.string().trim().email("Email invalide").max(200),
+  password: z.string().min(1, "Saisissez votre mot de passe").max(72),
+});
+
+const signupBase = z.object({
+  prenom: z.string().trim().min(2, "Prénom trop court").max(60),
+  nom: z.string().trim().min(2, "Nom trop court").max(60),
+  email: z.string().trim().email("Email invalide").max(200),
+  password: z.string().min(8, "Mot de passe : 8 caractères minimum").max(72),
 });
 
 function frenchAuthError(message: string): string {
@@ -48,26 +50,98 @@ function frenchAuthError(message: string): string {
   return "Une erreur est survenue. Réessayez ou contactez le support.";
 }
 
+/** Bandeau d'alerte clair, en français. */
+function ErrorBand({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-lg border border-destructive/50 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="min-w-0 break-words">{message}</span>
+    </div>
+  );
+}
+
+function passwordScore(pw: string): number {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 14) score++;
+  return score;
+}
+
+function StrengthMeter({ password }: { password: string }) {
+  if (!password) return null;
+  const score = passwordScore(password);
+  const label = score <= 1 ? "Faible" : score === 2 ? "Moyen" : score === 3 ? "Bon" : "Fort";
+  const color = score <= 1 ? "bg-destructive" : score === 2 ? "bg-amber-500" : "bg-success";
+  return (
+    <div className="mt-1.5" aria-live="polite">
+      <div className="flex items-center gap-1.5">
+        {[1, 2, 3, 4].map((i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= score ? color : "bg-muted"}`} />
+        ))}
+        <span className="ml-1 text-[11px] font-semibold text-muted-foreground">{label}</span>
+      </div>
+    </div>
+  );
+}
+
+type View = "login" | "signup" | "forgot";
+
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const router = useRouter();
+
+  const [view, setView] = useState<View>("login");
   const [busy, setBusy] = useState(false);
   const [signedUpEmail, setSignedUpEmail] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Paramètre de parrainage conservé pendant toute la visite
+  const [refCode] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("ref");
+  });
+
+  // Champs inscription
+  const [countryCode, setCountryCode] = useState("ne");
+  const [phone, setPhone] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState("");
+  const [terms, setTerms] = useState(false);
+
+  // Mot de passe oublié
+  const [forgotSent, setForgotSent] = useState(false);
+
+  const country = getCountry(countryCode);
+
+  function goBack() {
+    if (router.history.length > 1) router.history.back();
+    else router.history.push("/");
+  }
+
+  function switchView(v: View) {
+    setError(null);
+    setView(v);
+  }
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
-    const form = new FormData(e.currentTarget);
-    const parsed = loginSchema.safeParse(Object.fromEntries(form));
+    if (busy) return;
+    setError(null);
+    const parsed = loginSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message);
-      setBusy(false);
+      setError(parsed.error.issues[0].message);
       return;
     }
-    const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithPassword(parsed.data);
     setBusy(false);
-    if (error) {
-      toast.error(frenchAuthError(error.message));
+    if (err) {
+      setError(frenchAuthError(err.message));
       return;
     }
     navigate({ to: "/dashboard" });
@@ -75,29 +149,44 @@ function AuthPage() {
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
-    const form = new FormData(e.currentTarget);
-    const parsed = signupSchema.safeParse(Object.fromEntries(form));
+    if (busy) return;
+    setError(null);
+    const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const parsed = signupBase.safeParse(form);
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message);
-      setBusy(false);
+      setError(parsed.error.issues[0].message);
       return;
     }
-    const { email, password, full_name, phone, country } = parsed.data;
-    const refCode = typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("ref") ?? undefined
-      : undefined;
-    const { data, error } = await supabase.auth.signUp({
+    const digits = phone.replace(/[\s.-]/g, "");
+    const [minDigits, maxDigits] = country.digits;
+    if (!new RegExp(`^\\d{${minDigits},${maxDigits}}$`).test(digits)) {
+      setError(
+        `Numéro WhatsApp invalide pour ${country.name} : ${minDigits === maxDigits ? minDigits : `${minDigits} à ${maxDigits}`} chiffres attendus (ex. : ${country.dial} ${"9".repeat(minDigits)}).`,
+      );
+      return;
+    }
+    if (!terms) {
+      setError("Cochez la case d'acceptation des conditions pour continuer.");
+      return;
+    }
+    setBusy(true);
+    const { email, password: pw, prenom, nom } = parsed.data;
+    const { data, error: err } = await supabase.auth.signUp({
       email,
-      password,
+      password: pw,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { full_name, phone, country, referral_code: refCode?.toUpperCase() },
+        data: {
+          full_name: `${prenom} ${nom}`.trim(),
+          phone: `${country.dial}${digits}`,
+          country: country.name,
+          ...(refCode ? { referral_code: refCode.toUpperCase() } : {}),
+        },
       },
     });
     setBusy(false);
-    if (error) {
-      toast.error(frenchAuthError(error.message));
+    if (err) {
+      setError(frenchAuthError(err.message));
       return;
     }
     if (data.session) {
@@ -109,47 +198,63 @@ function AuthPage() {
     setSignedUpEmail(email);
   }
 
-  async function handleForgot() {
-    const email = prompt("Votre email :");
-    if (!email) return;
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  async function handleForgot(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setError(null);
+    const parsed = z.object({ email: z.string().trim().email("Email invalide") }).safeParse(
+      Object.fromEntries(new FormData(e.currentTarget)),
+    );
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+    setBusy(true);
+    const { error: err } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
-    if (error) toast.error(frenchAuthError(error.message));
-    else toast.success("Email envoyé. Vérifiez votre boîte.");
+    setBusy(false);
+    if (err) {
+      setError(frenchAuthError(err.message));
+      return;
+    }
+    setForgotSent(true);
   }
 
   if (signedUpEmail) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card/80 p-8 text-center shadow-elegant">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-3xl">
-            ✉️
-          </div>
-          <h1 className="mt-4 font-display text-xl font-extrabold">Compte créé !</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Un email de confirmation a été envoyé à <b>{signedUpEmail}</b>. Cliquez sur le lien pour
-            activer votre compte, puis connectez-vous. Un administrateur validera ensuite votre
-            accès sous 24 h.
-          </p>
-          <div className="mt-6 grid gap-2">
-            <a
-              href="https://wa.me/22787379715"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white"
-            >
-              Prévenir le support WhatsApp
-            </a>
-            <button
-              onClick={() => {
-                setSignedUpEmail(null);
-                setMode("login");
-              }}
-              className="rounded-lg border border-input px-5 py-2.5 text-sm font-semibold"
-            >
-              J'ai confirmé — me connecter
-            </button>
+      <div className="min-h-screen bg-background px-4 py-12">
+        <div className="mx-auto w-full max-w-md">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-elegant">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success/15 text-success">
+              <Mail className="h-8 w-8" />
+            </div>
+            <h1 className="mt-4 font-display text-xl font-extrabold text-foreground">Compte créé !</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Un email de confirmation a été envoyé à <b className="break-all text-foreground">{signedUpEmail}</b>. Cliquez sur le lien pour
+              activer votre compte, puis connectez-vous. Un administrateur validera ensuite votre
+              accès sous 24 h.
+            </p>
+            <div className="mt-6 grid gap-2">
+              <a
+                href={SUPPORT_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-success px-5 py-2.5 text-sm font-semibold text-success-foreground"
+              >
+                <MessageCircle className="h-4 w-4" /> Prévenir le support WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setSignedUpEmail(null);
+                  switchView("login");
+                }}
+                className="rounded-lg border border-input px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-accent"
+              >
+                J'ai confirmé — me connecter
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -157,82 +262,295 @@ function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-background via-background to-accent/20">
-      <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card/80 backdrop-blur p-8 shadow-elegant">
-        <img
-          src={adsLogo.url}
-          alt="Logo ADS"
-          className="mx-auto mb-4 h-16 w-16 rounded-2xl object-cover shadow-elegant"
-        />
-        <h1 className="font-display text-2xl font-extrabold text-foreground text-center">
-          {mode === "login" ? "Connexion" : "Créer un compte ADS"}
-        </h1>
-        <p className="mt-1 text-center text-sm text-muted-foreground">
-          Apprendre · Entreprendre · Gagner · Réussir
-        </p>
-
-        <div className="mt-6 grid grid-cols-2 rounded-lg bg-muted p-1 text-sm">
+    <div className="min-h-screen bg-background px-4 py-6 sm:py-12">
+      <div className="mx-auto w-full max-w-md">
+        {/* Barre haute : retour + aide */}
+        <div className="mb-2 flex items-center justify-between">
           <button
-            onClick={() => setMode("login")}
-            className={`rounded-md py-2 font-medium transition ${mode === "login" ? "bg-background shadow" : ""}`}
+            type="button"
+            onClick={goBack}
+            aria-label="Retour en arrière"
+            className="grid h-10 w-10 place-items-center rounded-lg text-foreground transition hover:bg-accent active:scale-95"
           >
-            Connexion
+            <ArrowLeft className="h-5 w-5" />
           </button>
-          <button
-            onClick={() => setMode("signup")}
-            className={`rounded-md py-2 font-medium transition ${mode === "signup" ? "bg-background shadow" : ""}`}
+          <a
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
           >
-            Inscription
-          </button>
+            <MessageCircle className="h-4 w-4" /> Aide
+          </a>
         </div>
 
-        {mode === "login" ? (
-          <form onSubmit={handleLogin} className="mt-6 space-y-3">
-            <input name="email" type="email" required placeholder="Email"
-              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm" />
-            <input name="password" type="password" required placeholder="Mot de passe"
-              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm" />
-            <button disabled={busy} className="w-full rounded-lg bg-hero py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-              {busy ? "Connexion..." : "Se connecter"}
-            </button>
-            <button type="button" onClick={handleForgot}
-              className="w-full text-xs text-muted-foreground underline-offset-2 hover:underline">
-              Mot de passe oublié ?
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleSignup} className="mt-6 space-y-3">
-            <input name="full_name" required placeholder="Nom complet" maxLength={80}
-              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm" />
-            <input name="email" type="email" required placeholder="Email" maxLength={200}
-              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm" />
-            <div className="grid grid-cols-[auto_1fr] gap-2">
-              <div className="flex items-center justify-center rounded-lg border border-input bg-muted px-3 text-sm font-semibold">🇳🇪 +227</div>
-              <input
-                name="phone"
-                required
-                placeholder="WhatsApp (8 chiffres) ex : 87000000"
-                maxLength={30}
-                defaultValue="+227"
-                pattern="\+?227\d{8}"
-                title="Format Niger : +227 suivi de 8 chiffres"
-                className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm"
-              />
-            </div>
-            <input name="country" type="hidden" value="Niger" />
-            <input name="password" type="password" required placeholder="Mot de passe (8+ caractères)" minLength={8} maxLength={72}
-              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm" />
-            <button disabled={busy} className="w-full rounded-lg bg-hero py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-              {busy ? "Création..." : "Créer mon compte"}
-            </button>
-            <p className="text-[11px] text-center text-muted-foreground">
-              Votre compte sera validé par un admin sous 24h.
-            </p>
-          </form>
-        )}
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-elegant sm:p-8">
+          <img
+            src={adsLogo.url}
+            alt="Logo ADS"
+            className="mx-auto h-14 w-14 rounded-2xl object-cover shadow-elegant"
+          />
 
-        <div className="mt-6 text-center">
-          <Link to="/" className="text-xs text-muted-foreground hover:underline">← Retour à l'accueil</Link>
+          {/* Animation d'accueil + bulle 4 secteurs */}
+          <div className="mt-4">
+            <AuthHero />
+          </div>
+
+          <h1 className="mt-5 text-center font-display text-xl font-extrabold text-foreground">
+            {view === "login" ? "Connexion" : view === "signup" ? "Créer un compte ADS" : "Mot de passe oublié"}
+          </h1>
+          <p className="mt-1 text-center text-sm text-muted-foreground">
+            Apprendre · Entreprendre · Gagner · Réussir
+          </p>
+
+          {error && <div className="mt-4"><ErrorBand message={error} /></div>}
+
+          {view === "login" && (
+            <form onSubmit={handleLogin} className="mt-5 space-y-3">
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="Email"
+                className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
+              />
+              <div className="relative">
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Mot de passe"
+                  maxLength={72}
+                  className="w-full rounded-lg border border-input bg-background px-4 py-2.5 pr-11 text-sm text-foreground placeholder:text-muted-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <SubmitButton
+                busy={busy}
+                className="h-11 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:bg-primary/90"
+              >
+                {busy ? "Connexion…" : "Se connecter"}
+              </SubmitButton>
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => switchView("forgot")}
+                  className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                >
+                  Mot de passe oublié ?
+                </button>
+              </div>
+              <div className="border-t border-border pt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => switchView("signup")}
+                  className="text-sm font-semibold text-primary hover:underline"
+                >
+                  Pas encore de compte ? Créer un compte
+                </button>
+              </div>
+            </form>
+          )}
+
+          {view === "signup" && (
+            <form onSubmit={handleSignup} className="mt-5 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  name="prenom"
+                  required
+                  maxLength={60}
+                  autoComplete="given-name"
+                  placeholder="Prénom"
+                  className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
+                />
+                <input
+                  name="nom"
+                  required
+                  maxLength={60}
+                  autoComplete="family-name"
+                  placeholder="Nom"
+                  className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="country" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                  Pays
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 overflow-hidden rounded-sm border border-border">
+                    <country.flag className="block h-4 w-6" />
+                  </span>
+                  <select
+                    id="country"
+                    value={countryCode}
+                    onChange={(e) => setCountryCode(e.target.value)}
+                    className="w-full appearance-none rounded-lg border border-input bg-background py-2.5 pl-12 pr-4 text-sm font-medium text-foreground"
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} ({c.dial})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="phone" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                  Saisissez votre numéro WhatsApp
+                </label>
+                <div className="grid grid-cols-[auto_1fr] gap-2">
+                  <span className="flex min-w-14 items-center justify-center rounded-lg border border-input bg-muted px-3 text-sm font-bold tabular-nums text-foreground">
+                    {country.dial}
+                  </span>
+                  <input
+                    id="phone"
+                    name="phone"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder={`${"9".repeat(country.digits[0]).slice(0, 4)} ${"9".repeat(Math.max(country.digits[0] - 4, 0))}`}
+                    className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm tabular-nums text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+              </div>
+
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="Email"
+                maxLength={200}
+                className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
+              />
+
+              <div className="relative">
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  placeholder="Mot de passe (8+ caractères)"
+                  minLength={8}
+                  maxLength={72}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-4 py-2.5 pr-11 text-sm text-foreground placeholder:text-muted-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <StrengthMeter password={password} />
+
+              <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={terms}
+                  onChange={(e) => setTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-input bg-background accent-[#FF6B35]"
+                />
+                <span>
+                  J'accepte les <Link to="/" className="font-semibold text-primary hover:underline">conditions d'utilisation</Link> et la politique de confidentialité d'ADS.
+                </span>
+              </label>
+
+              <SubmitButton
+                busy={busy}
+                className="h-11 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:bg-primary/90"
+              >
+                {busy ? "Création…" : "Créer mon compte"}
+              </SubmitButton>
+
+              <div className="border-t border-border pt-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => switchView("login")}
+                  className="text-sm font-semibold text-primary hover:underline"
+                >
+                  J'ai déjà un compte — me connecter
+                </button>
+              </div>
+              <p className="text-center text-[11px] text-muted-foreground">
+                Votre compte sera validé par un administrateur sous 24 h.
+              </p>
+            </form>
+          )}
+
+          {view === "forgot" && (
+            forgotSent ? (
+              <div className="mt-6 space-y-4">
+                <div className="flex items-start gap-2.5 rounded-lg border border-success/50 bg-success/10 px-3.5 py-3 text-sm font-medium text-success">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>Si un compte existe avec cet email, le lien de récupération vient d'être envoyé. Vérifiez votre boîte de réception et vos spams.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotSent(false);
+                    switchView("login");
+                  }}
+                  className="w-full rounded-lg bg-primary py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+                >
+                  Revenir à la connexion
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgot} className="mt-6 space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Saisissez votre email : nous vous enverrons un lien pour choisir un nouveau mot de passe.
+                </p>
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="Email"
+                  maxLength={200}
+                  className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
+                />
+                <SubmitButton
+                  busy={busy}
+                  className="h-11 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:bg-primary/90"
+                >
+                  {busy ? "Envoi…" : "Envoyer le lien de récupération"}
+                </SubmitButton>
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => switchView("login")}
+                    className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    Retour à la connexion
+                  </button>
+                </div>
+              </form>
+            )
+          )}
+        </div>
+
+        <div className="mt-4 text-center">
+          <Link to="/" className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+            Retour à l'accueil
+          </Link>
         </div>
       </div>
     </div>
