@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import {
-  Users, Plus, ImagePlus, FileUp, Eye, Pencil, Archive, PauseCircle, PlayCircle,
+  Users, Plus, ImagePlus, FileUp, Eye, Pencil, Archive, PauseCircle, PlayCircle, FileText, Video, Music, Package, ShoppingCart,
   CheckCircle2, AlertTriangle, Loader2, Trash2, RefreshCw, Rocket, Save, ChevronLeft,
 } from "lucide-react";
 
@@ -235,7 +235,7 @@ function CreatorsPage() {
       setCover({ progress: 100, status: "done", name: file.name, size: blob.size });
       setCoverPreview(url);
       setEditing({ ...editing, cover_path: path, cover_url: url });
-      toast.success("Image importée ✓");
+      toast.success("Image importée");
     } catch (e: any) {
       setCover((c) => ({ ...c, status: "error" }));
       toast.error(e.message ?? "L'upload a échoué.");
@@ -270,7 +270,7 @@ function CreatorsPage() {
       }).eq("id", editing.id);
       setContent({ progress: 100, status: "done", name: file.name, size: file.size });
       setEditing({ ...editing, content_path: path, url_stockage: url, content_name: file.name, content_size: file.size, type_fichier: ext });
-      toast.success("Contenu importé ✓");
+      toast.success("Contenu importé");
     } catch (e: any) {
       setContent((c) => ({ ...c, status: "error" }));
       toast.error(e.message ?? "L'upload a échoué.");
@@ -319,7 +319,7 @@ function CreatorsPage() {
       setPublishing("Publication de votre formation...");
       const { error } = await supabase.from("formations").update({ statut: "active" }).eq("id", editing.id);
       if (error) throw error;
-      toast.success("Formation publiée avec succès ✓");
+      toast.success("Formation publiée avec succès");
       setEditing(null);
       load();
     } catch {
@@ -346,8 +346,8 @@ function CreatorsPage() {
   if (editing) {
     const steps = ["Informations", "Contenu", "Prix", "Aperçu", "Publication"];
     return (
-      <div className="min-h-screen bg-slate-950 text-white pb-24">
-        <div className="px-4 pt-6 pb-6" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+      <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+        <div className="px-4 pt-6 pb-6" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
           <button onClick={() => { setEditing(null); load(); }} className="inline-flex items-center gap-1 text-xs opacity-70 mb-2">
             <ChevronLeft className="h-3 w-3" /> Mes formations
           </button>
@@ -457,7 +457,7 @@ function CreatorsPage() {
                 {content.status === "done" ? (
                   <div className="rounded-xl bg-slate-800 p-3 space-y-2">
                     <div className="flex items-center gap-2 text-sm">
-                      <span>{editing.type_fichier === "pdf" ? "📄" : editing.type_fichier === "mp4" ? "🎬" : editing.type_fichier === "mp3" ? "🎵" : "📦"}</span>
+                      <span className="grid place-items-center">{editing.type_fichier === "pdf" ? <FileText className="h-4 w-4" /> : editing.type_fichier === "mp4" ? <Video className="h-4 w-4" /> : editing.type_fichier === "mp3" ? <Music className="h-4 w-4" /> : <Package className="h-4 w-4" />}</span>
                       <div className="flex-1 min-w-0">
                         <div className="font-bold truncate">{content.name}</div>
                         <div className="text-[11px] text-slate-400">{fmtSize(content.size)} · {(editing.type_fichier ?? "").toUpperCase()}</div>
@@ -572,10 +572,10 @@ function CreatorsPage() {
                   {form.description_courte && <p className="text-xs text-slate-300">{form.description_courte}</p>}
                   {form.description && <p className="text-xs text-slate-400">{form.description}</p>}
                   {editing.type_fichier === "mp4" && editing.url_stockage && <video src={editing.url_stockage} controls className="w-full rounded-lg" />}
-                  {editing.type_fichier === "mp3" && editing.url_stockage && <audio src={editing.url_stockage} controls className="w-full" />}
+                  {editing.type_fichier === "mp3" && editing.url_stockage && <audio src={editing.url_stockage} controls className="w-full rounded-lg" />}
                   {(editing.type_fichier === "pdf" || editing.type_fichier === "zip") && editing.content_name && (
                     <div className="rounded-lg bg-slate-800 p-3 text-xs flex items-center gap-2">
-                      <span>{editing.type_fichier === "pdf" ? "📄" : "📦"}</span> {editing.content_name} · {fmtSize(editing.content_size)}
+                      <span className="grid place-items-center">{editing.type_fichier === "pdf" ? <FileText className="h-4 w-4" /> : <Package className="h-4 w-4" />}</span> {editing.content_name} · {fmtSize(editing.content_size)}
                     </div>
                   )}
                 </div>
@@ -625,10 +625,10 @@ function CreatorsPage() {
 
   // ==================== LISTE ====================
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
-      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#1E1B4B,#4C1D95)" }}>
+    <div className="min-h-screen bg-[#0A0F1E] text-white pb-24">
+      <div className="px-4 pt-6 pb-8" style={{ background: "linear-gradient(135deg,#0A0F1E,#111827)" }}>
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-purple-600"><Users className="h-5 w-5" /></div>
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary"><Users className="h-5 w-5" /></div>
           <div>
             <h1 className="font-display text-xl font-black">Espace créateurs</h1>
             <p className="text-xs opacity-70">Publiez et monétisez vos formations</p>
@@ -642,7 +642,7 @@ function CreatorsPage() {
         </button>
 
         <div className="flex gap-2 overflow-x-auto pt-1">
-          {([["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["archive", "Archivées"]] as const).map(([v, l]) => (
+          {(["toutes", "Toutes"], ["active", "Publiées"], ["draft", "Brouillons"], ["archive", "Archivées"]] as const).map(([v, l]) => (
             <button key={v} onClick={() => setFilter(v)}
               className={`rounded-full px-3 py-1.5 text-[11px] font-bold whitespace-nowrap ${filter === v ? "bg-orange-500 text-white" : "bg-slate-800 text-slate-400"}`}>
               {l}
@@ -672,8 +672,8 @@ function CreatorsPage() {
                 <div className="text-[10px] text-slate-500">{f.reference}</div>
                 <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-400">
                   <span className="text-orange-400 font-black">{f.gratuite ? "GRATUIT" : `${Number(f.prix).toLocaleString("fr-FR")} F`}</span>
-                  <span>👁 {f.vues}</span>
-                  <span>🛒 {f.ventes}</span>
+                  <span className="inline-flex items-center gap-1"><Eye className="h-3 w-3" /> {f.vues}</span>
+                  <span className="inline-flex items-center gap-1"><ShoppingCart className="h-3 w-3" /> {f.ventes}</span>
                 </div>
               </div>
             </div>
@@ -734,7 +734,7 @@ function ProgressBar({ pct }: { pct: number }) {
       <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
         <div className="h-full bg-orange-500 transition-all" style={{ width: `${pct}%` }} />
       </div>
-      <div className="text-[10px] text-slate-400 mt-1">{pct < 100 ? `${pct} %` : "✓ Upload terminé"}</div>
+      <div className="text-[10px] text-slate-400 mt-1">{pct < 100 ? `${pct} %` : "Upload terminé"}</div>
     </div>
   );
 }
