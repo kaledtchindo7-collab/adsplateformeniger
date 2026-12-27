@@ -112,6 +112,18 @@ export const submitMyShopForValidation = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { error } = await context.supabase.rpc("submit_my_shop_for_validation");
     if (error) throw new Error(error.message);
+    // Alerte externe (Telegram / email / WhatsApp admin) — meilleure effort
+    try {
+      const { sendAdminAlert } = await import("@/lib/admin-alerts.server");
+      void sendAdminAlert({
+        kind: "shop_validation",
+        title: "Boutique soumise à validation",
+        body: "Un membre vient de soumettre sa boutique pour validation. À examiner dans Admin > Validations.",
+        link: "/admin/validations",
+      });
+    } catch {
+      /* l'alerte ne doit jamais bloquer la soumission */
+    }
     return { ok: true };
   });
 

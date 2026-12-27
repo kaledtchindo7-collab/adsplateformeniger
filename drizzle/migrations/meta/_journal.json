@@ -120,6 +120,13 @@
       "when": 1798420000000,
       "tag": "0016_securite_badge_alertes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798379186686,
+      "tag": "0017_transfert_verification_avatars",
+      "breakpoints": true
     }
   ]
 }

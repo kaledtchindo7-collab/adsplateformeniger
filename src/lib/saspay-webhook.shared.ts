@@ -10,6 +10,10 @@
  * Principe : ne JAMAIS créditer sur la seule foi du corps du webhook — la
  * signature est vérifiée puis le paiement est re-vérifié auprès de SasPay via
  * `reconcileSaspayPayment` / `reconcileProductPayment`.
+ *
+ * Notification Telegram (meilleure effort, jamais bloquante) lorsque le
+ * rapprochement confirme un paiement : recharge du portefeuille ou commande
+ * produit payée.
  */
 
 export async function handleSaspayWebhook(request: Request): Promise<Response> {
@@ -37,25 +41,37 @@ export async function handleSaspayWebhook(request: Request): Promise<Response> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   // 1) Paiement de recharge / portefeuille
-  let q = supabaseAdmin.from("saspay_payments" as any).select("id");
+  let q = supabaseAdmin.from("saspay_payments" as any).select("id,amount,user_id");
   q = providerId
     ? q.eq("provider_payment_id", providerId)
     : q.eq("id", localHint ?? "00000000-0000-0000-0000-000000000000");
   const { data: row } = await q.maybeSingle();
   if (row) {
     const res = await reconcileSaspayPayment((row as any).id);
+    if (res.status === "SUCCESS") {
+      const { sendTelegramNotification } = await import("@/lib/telegram.server");
+      void sendTelegramNotification(
+        `[ADS] Recharge SasPay confirmée\nMontant : ${Number((row as any).amount ?? 0).toLocaleString("fr-FR")} FCFA\nMembre : ${String((row as any).user_id ?? "").slice(0, 8)}…`,
+      );
+    }
     return Response.json({ ok: true, status: res.status });
   }
 
   // 2) Paiement produit (commande)
   const { reconcileProductPayment } = await import("@/lib/saspay.server");
   const productHint = payload?.metadata?.ads_product_payment_id;
-  let pq = supabaseAdmin.from("product_payments").select("id");
+  let pq = supabaseAdmin.from("product_payments" as any).select("id,amount,product_id");
   pq = providerId
     ? pq.eq("provider_payment_id", providerId)
     : pq.eq("id", productHint ?? "00000000-0000-0000-0000-000000000000");
   const { data: pr } = await pq.maybeSingle();
   if (!pr) return Response.json({ ok: true, ignored: true });
-  const res = await reconcileProductPayment(pr.id);
+  const res = await reconcileProductPayment((pr as any).id);
+  if (res.status === "SUCCESS") {
+    const { sendTelegramNotification } = await import("@/lib/telegram.server");
+    void sendTelegramNotification(
+      `[ADS] Commande payée (produit numérique)\nMontant : ${Number((pr as any).amount ?? 0).toLocaleString("fr-FR")} FCFA\nProduit : ${(pr as any).product_id ?? "n/a"}`,
+    );
+  }
   return Response.json({ ok: true, status: res.status });
 }

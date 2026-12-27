@@ -8,7 +8,8 @@ import process from "node:process";
  * Sorties, dans l'ordre de préférence :
  *  1. Email du propriétaire si RESEND_API_KEY + ALERT_EMAIL_TO sont définis ;
  *  2. Canal WhatsApp administrateur si ADMIN_WHATSAPP_WEBHOOK_URL est défini ;
- *  3. Table `admin_alerts` (consultable côté base) — toujours, même si les
+ *  3. Notification Telegram si TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID sont définis ;
+ *  4. Table `admin_alerts` (consultable côté base) — toujours, même si les
  *     sorties externes échouent, afin de ne jamais perdre une alerte.
  */
 
@@ -17,6 +18,7 @@ export type AdminAlertKind =
   | "manual_balance"
   | "withdrawal_request"
   | "identity_verification"
+  | "shop_validation"
   | "critical_report";
 
 interface AdminAlert {
@@ -31,6 +33,7 @@ const KIND_LABELS: Record<AdminAlertKind, string> = {
   manual_balance: "Ajustement manuel de solde",
   withdrawal_request: "Demande de retrait",
   identity_verification: "Demande de vérification d'identité",
+  shop_validation: "Boutique soumise à validation",
   critical_report: "Signalement critique",
 };
 
@@ -75,6 +78,14 @@ async function sendWhatsApp(alert: AdminAlert): Promise<boolean> {
   }
 }
 
+async function sendTelegram(alert: AdminAlert): Promise<boolean> {
+  // Module Telegram partagé (envoi au chat admin, meilleure effort)
+  const { sendTelegramNotification } = await import("@/lib/telegram.server");
+  return sendTelegramNotification(
+    `[ADS Admin] ${KIND_LABELS[alert.kind]} — ${alert.title}\n${alert.body}${alert.link ? `\n${alert.link}` : ""}`,
+  );
+}
+
 export async function sendAdminAlert(alert: AdminAlert): Promise<void> {
   // Toujours enregistrer l'alerte (file de secours consultable côté base)
   try {
@@ -90,10 +101,14 @@ export async function sendAdminAlert(alert: AdminAlert): Promise<void> {
     console.error("[admin-alert] admin client indisponible:", e);
   }
 
-  const [emailed, whatsapped] = await Promise.all([sendEmail(alert), sendWhatsApp(alert)]);
-  if (!emailed && !whatsapped) {
+  const [emailed, whatsapped, telegrammed] = await Promise.all([
+    sendEmail(alert),
+    sendWhatsApp(alert),
+    sendTelegram(alert),
+  ]);
+  if (!emailed && !whatsapped && !telegrammed) {
     console.warn(
-      "[admin-alert] Aucune sortie externe configurée (RESEND_API_KEY/ALERT_EMAIL_TO ou ADMIN_WHATSAPP_WEBHOOK_URL). Alerte conservée en table admin_alerts.",
+      "[admin-alert] Aucune sortie externe configurée (RESEND_API_KEY/ALERT_EMAIL_TO, ADMIN_WHATSAPP_WEBHOOK_URL ou TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID). Alerte conservée en table admin_alerts.",
     );
   }
 }

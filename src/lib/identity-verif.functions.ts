@@ -11,8 +11,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const submitSchema = z.object({
   doc_type: z.enum(["cni", "passeport", "permis"]),
   doc_path: z.string().min(5).max(300),
+  doc_back_path: z.string().min(5).max(300),
   selfie_path: z.string().min(5).max(300),
   activity_path: z.string().min(5).max(300).nullish(),
+  consent: z.literal(true),
 });
 
 export const submitIdentityVerification = createServerFn({ method: "POST" })
@@ -23,7 +25,9 @@ export const submitIdentityVerification = createServerFn({ method: "POST" })
       _doc_type: data.doc_type,
       _doc_path: data.doc_path,
       _selfie_path: data.selfie_path,
+      _doc_back_path: data.doc_back_path,
       _activity_path: data.activity_path ?? undefined,
+      _consent: data.consent,
     });
     if (error) throw new Error(error.message);
     const { sendAdminAlert } = await import("@/lib/admin-alerts.server");

@@ -29,12 +29,12 @@ function resolveLink(link: string | null): { internal: string } | { external: st
     if (url.origin === window.location.origin) return { internal: url.pathname + url.search + url.hash };
     if (url.protocol === "https:") return { external: url.toString() };
   } catch {
-    // adresse invalide : ignorée
+    // adresse invalide : ignoré
   }
   return null;
 }
 
-export function NotificationsBell() {
+export function NotificationsBell({ buttonClassName }: { buttonClassName?: string }) {
   const { user } = useAuth();
   const userId = user?.id;
   const router = useRouter();
@@ -159,7 +159,7 @@ export function NotificationsBell() {
         variant="outline"
         size="icon"
         onClick={() => setOpen((v) => !v)}
-        className="relative"
+        className={`relative ${buttonClassName ?? ""}`}
         aria-label={unread > 0 ? `Notifications, ${unread} non lue${unread > 1 ? "s" : ""}` : "Notifications"}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -224,4 +224,4 @@ export function NotificationsBell() {
       )}
     </div>
   );
-                           }
+}
