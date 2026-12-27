@@ -13,8 +13,6 @@ import { ArrowLeft } from "lucide-react";
 import appCss from "../styles.css?url";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { FloatingActions } from "@/components/FloatingActions";
-import { ProductTicker } from "@/components/ProductTicker";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { CartProvider } from "@/lib/cart";
 import { SplashScreen } from "@/components/motion/SplashScreen";
@@ -26,7 +24,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  return <AppErrorState error={error as Error} reset={reset} />;
+  return <AppErrorState error={error as Error} reset={reset} };
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -118,12 +116,10 @@ function RootComponent() {
         <SplashScreen />
         <div className="flex min-h-screen flex-col">
           <Header />
-          <ProductTicker />
           <main className="flex-1">
             <Outlet />
           </main>
           <Footer />
-          <FloatingActions />
           <MobileTabBar />
           <AutoBackArrow />
           <Toaster />
