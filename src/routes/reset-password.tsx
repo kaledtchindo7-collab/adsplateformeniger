@@ -17,7 +17,6 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
-/** Évaluation simple pour guider l'utilisateur (elle ne bloque rien : seuls 8 caractères sont exigés). */
 function strength(p: string) {
   let s = 0;
   if (p.length >= 8) s++;
@@ -58,9 +57,7 @@ function ResetPasswordPage() {
         try {
           await supabase.auth.exchangeCodeForSession(code);
         } catch {
-          // la session est vérifiée juste après
         }
-        // Le code ne doit pas rester dans la barre d'adresse ni dans l'historique
         url.searchParams.delete("code");
         window.history.replaceState(null, "", url.pathname + url.search + url.hash);
       }
@@ -115,7 +112,7 @@ function ResetPasswordPage() {
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <img src={adsLogo.url} alt="ADS" className="h-14 w-14 rounded-2xl object-cover shadow-lg ring-1 ring-border" />
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Apprendre · Gagner</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Apprendre · Entreprendre · Gagner</p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-lg sm:p-8">
@@ -234,4 +231,4 @@ function ResetPasswordPage() {
       </div>
     </main>
   );
-    }
+}
