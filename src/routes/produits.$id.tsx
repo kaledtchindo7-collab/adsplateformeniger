@@ -79,7 +79,9 @@ function ProductView({ p }: { p: Product }) {
   const { data: catalog } = useQuery(catalogQuery());
   const catalogProduct = catalog?.products.find((x) => x.id === id);
   const shop = catalog && catalogProduct ? catalog.shops.find((s) => belongsToShop(catalogProduct, s)) : undefined;
-  const related = catalog && shop ? catalog.products.filter((x) => x.id !== id && belongsToShop(x, shop)).slice(0, 4) : [];
+  const shopProducts = catalog && shop ? catalog.products.filter((x) => x.id !== id && belongsToShop(x, shop)) : [];
+  const [relatedShown, setRelatedShown] = useState(10);
+  const related = shopProducts.slice(0, relatedShown);
 
   const loadSocial = useCallback(() => {
     supabase.from("product_reviews").select("id,rating,comment,verified_purchase,seller_reply,created_at").eq("product_id", id).order("created_at", { ascending: false })
@@ -142,7 +144,7 @@ function ProductView({ p }: { p: Product }) {
           <ArrowLeft className="h-4 w-4" /> Retour
         </button>
 
-        <div className="mt-4 grid gap-6 md:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-6 md:grid-cols-2">
           <div>
             <div className="grid aspect-square place-items-center overflow-hidden rounded-2xl border border-border bg-muted">
               {img ? <img src={img} alt={p.title} className="h-full w-full object-cover" /> : <Package className="h-16 w-16 text-muted-foreground" aria-hidden="true" />}
@@ -170,20 +172,6 @@ function ProductView({ p }: { p: Product }) {
 
             <div className="mt-3 text-3xl font-extrabold text-primary">{Number(p.price).toLocaleString("fr-FR")} FCFA</div>
 
-            {shop && (
-              <Link to="/boutique/$slug" params={{ slug: shop.slug }} className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/60">
-                {shop.logo_url
-                  ? <img src={shop.logo_url} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
-                  : <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-secondary"><Store className="h-5 w-5 text-success" /></div>}
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs text-muted-foreground">Vendu par</div>
-                  <div className="truncate font-semibold">{shop.name}</div>
-                  {shop.city && <div className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{shop.city}</div>}
-                </div>
-                <span className="shrink-0 text-sm font-medium text-primary">Voir la boutique</span>
-              </Link>
-            )}
-
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.description}</p>
 
             {isDigital && (
@@ -195,6 +183,41 @@ function ProductView({ p }: { p: Product }) {
 
             <div className="mt-4"><ProductShare id={p.id} title={p.title} price={p.price} /></div>
             <div className="mt-6"><BuyPanel product={p} onPaid={loadSocial} /></div>
+
+            {/* Carte boutique : sous l'article et le bouton d'achat/WhatsApp */}
+            {shop && (
+              <section aria-label="Boutique du vendeur" className="mt-6 rounded-2xl border border-border bg-card p-4">
+                <div className="flex items-center gap-3">
+                  {shop.logo_url ? (
+                    <img src={shop.logo_url} alt="" className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover" />
+                  ) : (
+                    <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-secondary"><Store className="h-6 w-6 text-success" /></div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-muted-foreground">Vendu par</div>
+                    <div className="truncate font-bold text-foreground">{shop.name}</div>
+                    {shop.city && (
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="h-3 w-3" />{shop.city}
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    to="/boutique/$slug"
+                    params={{ slug: shop.slug }}
+                    className="inline-flex h-10 shrink-0 items-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-primary/90"
+                  >
+                    Voir la boutique
+                  </Link>
+                </div>
+                {shop.description && (
+                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{shop.description}</p>
+                )}
+                <div className="mt-3 border-t border-border pt-2.5 text-xs text-muted-foreground">
+                  {shopProducts.length + 1} article{shopProducts.length + 1 > 1 ? "s" : ""} en vente
+                </div>
+              </section>
+            )}
           </div>
         </div>
 
@@ -261,18 +284,29 @@ function ProductView({ p }: { p: Product }) {
           </div>
         </section>
 
-        {shop && related.length > 0 && (
+        {shop && shopProducts.length > 0 && (
           <section className="mt-12">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl font-bold">Autres produits de {shop.name}</h2>
-              <Link to="/boutique/$slug" params={{ slug: shop.slug }} className="text-sm font-medium text-primary">Tout voir</Link>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-xl font-bold">Autres articles de ce vendeur</h2>
+              <Link to="/boutique/$slug" params={{ slug: shop.slug }} className="text-sm font-medium text-primary">Voir la boutique</Link>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {related.map((x) => <ProductTile key={x.id} product={x} shop={shop} />)}
             </div>
+            {shopProducts.length > relatedShown && (
+              <div className="mt-5 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setRelatedShown((c) => c + 10)}
+                  className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition hover:border-primary/60"
+                >
+                  Voir plus d'articles
+                </button>
+              </div>
+            )}
           </section>
         )}
       </main>
     </div>
   );
-                  }
+}
