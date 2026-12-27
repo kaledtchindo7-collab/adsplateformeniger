@@ -1,5 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Clock, Sparkles, Lock, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { fmtFcfa } from "@/lib/format";
+import { notifyFormationOrder } from "@/lib/telegram.functions";
 
 export const Route = createFileRoute("/_authenticated/formations")({
   component: FormationsPage,
@@ -47,6 +49,7 @@ function Countdown({ end }: { end: string }) {
 function FormationsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const notifyOrder = useServerFn(notifyFormationOrder);
   const [rows, setRows] = useState<Formation[] | null>(null);
   const [owned, setOwned] = useState<Set<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -59,12 +62,11 @@ function FormationsPage() {
         .select("id,titre,description,cover_url,prix,prix_promo,countdown_end,niveau,gratuite,creator_id")
         .eq("statut", "active")
         .order("created_at", { ascending: false }),
-      // Tolerant: the table only exists after the migration
       supabase.from("formation_orders").select("formation_id").eq("user_id", user.id).eq("status", "paid"),
     ]);
     setRows((f.data ?? []) as Formation[]);
     if (!o.error && o.data) {
-      setOwned(new Set((o.data as { formation_id: string }[]).map((r) => r.formation_id)));
+      setOwned(new Set((o.data as { formation_id: string }[]).map((r) => r.formation_id));
     }
   }, [user]);
 
@@ -78,7 +80,6 @@ function FormationsPage() {
     try {
       const { error } = await supabase.rpc("buy_formation", { _formation_id: f.id });
       if (error) {
-        // RPC absente de la base (PGRST202) : message clair au lieu du texte brut PostgREST.
         const rpcAbsente = error.code === "PGRST202" || /Could not find the function/i.test(error.message);
         throw new Error(
           rpcAbsente
@@ -88,6 +89,10 @@ function FormationsPage() {
       }
       toast.success("Formation débloquée. Bon apprentissage !");
       const price = f.prix_promo ?? f.prix;
+      // Notification Telegram de la commande — meilleure effort, jamais bloquante
+      if (price > 0) {
+        void notifyOrder({ data: { formation_id: f.id, titre: f.titre, prix: Number(price) } }).catch(() => {});
+      }
       navigate({ to: "/cours/$id", params: { id: f.id } });
       void price;
     } catch (err) {

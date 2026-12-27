@@ -56,9 +56,11 @@ function VerificationPage() {
 
   const [docType, setDocType] = useState("cni");
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [docBackFile, setDocBackFile] = useState<File | null>(null);
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [isSeller, setIsSeller] = useState(false);
   const [activityFile, setActivityFile] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,24 +82,36 @@ function VerificationPage() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || !user) return;
-    if (!docFile) return toast.error("Ajoutez la photo de votre pièce d'identité.");
+    if (!docFile) return toast.error("Ajoutez la photo de votre pièce d'identité (recto).");
+    if (!docBackFile) return toast.error("Ajoutez la photo du verso de votre pièce.");
     if (!selfieFile) return toast.error("Ajoutez votre selfie de vérification.");
+    if (!consent) return toast.error("Votre accord est requis pour l'examen de vos documents.");
     if (isSeller && !activityFile) return toast.error("Ajoutez votre justificatif d'activité (vendeur).");
     setBusy(true);
     try {
-      const [docPath, selfiePath] = await Promise.all([
+      const [docPath, docBackPath, selfiePath] = await Promise.all([
         uploadDoc(user.id, "piece", docFile),
+        uploadDoc(user.id, "piece-verso", docBackFile),
         uploadDoc(user.id, "selfie", selfieFile),
       ]);
       const activityPath = isSeller && activityFile ? await uploadDoc(user.id, "activite", activityFile) : null;
       await submitIdentityVerification({
-        data: { doc_type: docType, doc_path: docPath, selfie_path: selfiePath, activity_path: activityPath },
+        data: {
+          doc_type: docType,
+          doc_path: docPath,
+          doc_back_path: docBackPath,
+          selfie_path: selfiePath,
+          activity_path: activityPath,
+          consent: true,
+        },
       });
       toast.success("Documents envoyés. Examen sous 48 h.");
       setDocFile(null);
+      setDocBackFile(null);
       setSelfieFile(null);
       setActivityFile(null);
       setIsSeller(false);
+      setConsent(false);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Envoi impossible. Réessayez.");
@@ -194,6 +208,14 @@ function VerificationPage() {
                 onChange={setDocFile}
               />
               <FileField
+                id="doc-back"
+                label="Photo ou scan de la pièce (verso)"
+                icon={<FileText className="h-5 w-5" />}
+                accept="image/*,.pdf"
+                file={docBackFile}
+                onChange={setDocBackFile}
+              />
+              <FileField
                 id="selfie"
                 label="Selfie de vérification (vous tenant la pièce)"
                 icon={<Camera className="h-5 w-5" />}
@@ -201,6 +223,21 @@ function VerificationPage() {
                 file={selfieFile}
                 onChange={setSelfieFile}
               />
+
+              {/* Accord explicite pour l'examen des documents */}
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-input bg-background accent-[#FF6B35]"
+                />
+                <span>
+                  J'accepte que mes documents d'identité (carte recto, verso et selfie) soient
+                  examinés par les administrateurs ADS, uniquement pour la vérification de mon
+                  compte. Ils sont stockés de manière privée et jamais publiés.
+                </span>
+              </label>
 
               <label className="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground">
                 <input
@@ -224,7 +261,8 @@ function VerificationPage() {
 
               <SubmitButton
                 busy={busy}
-                className="h-12 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:bg-primary/90"
+                disabled={!consent}
+                className="h-12 w-full rounded-lg bg-primary text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
                 <UploadCloud className="h-4 w-4" />
                 {busy ? "Envoi sécurisé…" : "Envoyer mes documents"}
