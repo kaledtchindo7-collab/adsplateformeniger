@@ -15,7 +15,7 @@ export function Footer() {
             <div className="leading-tight">
               <div className="font-display text-lg font-extrabold">ADS</div>
               <div className="text-[10px] font-medium uppercase text-muted-foreground">
-                Apprendre · Entreprendre · Gagner · Réussir
+                Apprendre · Entreprendre · Gagner
               </div>
             </div>
           </div>

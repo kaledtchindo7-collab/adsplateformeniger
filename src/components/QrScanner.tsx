@@ -6,7 +6,7 @@ import { Camera, X, ClipboardCheck, ScanLine } from "lucide-react";
  * Scanner QR minimal (API BarcodeDetector, Android Chrome / Chrome desktop).
  * Repli : saisie manuelle du code. Aucune dépendance lourde, aucune image envoyée au serveur.
  */
-export function QrScanner({ onClose }: { onClose: () => void }) {
+export function QrScanner({ onClose, onResult }: { onClose: () => void; onResult?: (value: string) => void }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [manual, setManual] = useState("");
   const [result, setResult] = useState<string | null>(null);
@@ -65,6 +65,11 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
   function openValue(value: string) {
     const v = value.trim();
     if (!v) return;
+    if (onResult) {
+      onResult(v);
+      onClose();
+      return;
+    }
     try {
       const url = new URL(v);
       if (url.origin === window.location.origin) {

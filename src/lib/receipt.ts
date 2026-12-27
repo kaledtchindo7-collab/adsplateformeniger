@@ -66,7 +66,7 @@ export async function generateReceipt(data: ReceiptData) {
   doc.setTextColor("#FFFFFF").setFont("helvetica", "bold").setFontSize(22);
   doc.text("ADS PLATFORM", M, 50);
   doc.setFont("helvetica", "normal").setFontSize(10).setTextColor("#94A3B8");
-  doc.text("Apprendre • Entreprendre • Gagner • Réussir", M, 68);
+  doc.text("Apprendre • Entreprendre • Gagner", M, 68);
   doc.text("Niamey, Niger", M, 84);
 
   const titleMap: Record<string, string> = {
