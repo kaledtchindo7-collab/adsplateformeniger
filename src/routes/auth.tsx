@@ -300,7 +300,7 @@ function AuthPage() {
             {view === "login" ? "Connexion" : view === "signup" ? "Créer un compte ADS" : "Mot de passe oublié"}
           </h1>
           <p className="mt-1 text-center text-sm text-muted-foreground">
-            Apprendre · Entreprendre · Gagner · Réussir
+            Apprendre · Entreprendre · Gagner
           </p>
 
           {error && <div className="mt-4"><ErrorBand message={error} /></div>}
