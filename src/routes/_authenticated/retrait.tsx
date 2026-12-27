@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrate } from "@/components/motion";
-import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck, Smartphone, WalletCards } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, ShieldCheck, Smartphone, WalletCards, ShieldAlert } from "lucide-react";
 import { useSaspayOptions } from "@/hooks/use-saspay-options";
 import { checkSaspayWithdrawal, startSaspayWithdrawal } from "@/lib/saspay.functions";
 import { WITHDRAWAL_DAILY_CAP, WITHDRAWAL_MINIMUM, withdrawalAmounts } from "@/lib/withdrawal-rules";
@@ -32,6 +32,7 @@ function RetraitPage() {
   const [busy, setBusy] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [needVerify, setNeedVerify] = useState(false);
   const requestId = useRef<string | null>(null);
 
   const loadBalance = useCallback(async () => {
@@ -60,6 +61,7 @@ function RetraitPage() {
       const result = await start({ data: { amount: amt, destination, country: options.country, method: options.network, pin, requestId: requestId.current } });
       if (!result.ok) {
         toast.error("error" in result && result.error ? result.error : "Retrait non abouti");
+        if ("error" in result && /vérification d'identité/i.test(String(result.error))) setNeedVerify(true);
         if (result.status === "FAILED" || result.status === "REJECTED") requestId.current = null;
         await loadBalance();
         return;
@@ -75,7 +77,9 @@ function RetraitPage() {
         toast.info("message" in result && result.message ? result.message : "Payout transmis. Vérifiez son statut réel avant toute nouvelle demande.");
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Retrait momentanément indisponible");
+      const msg = error instanceof Error ? error.message : "Retrait momentanément indisponible";
+      toast.error(msg);
+      if (/vérification d'identité/i.test(msg)) setNeedVerify(true);
     } finally {
       setBusy(false);
     }
@@ -127,6 +131,27 @@ function RetraitPage() {
         <div className="mt-1 font-display text-3xl font-extrabold">{balance.toLocaleString("fr-FR")} FCFA</div>
         <div className="mt-3 text-xs opacity-80">Plafond quotidien : {WITHDRAWAL_DAILY_CAP.toLocaleString("fr-FR")} FCFA · Frais : 3 %</div>
       </div>
+
+      {needVerify && (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-4">
+          <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-amber-400" />
+          <div>
+            <h3 className="text-sm font-bold text-amber-400">Vérification d'identité requise</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Au-delà de 50 000 FCFA retirés sur 24 heures, une vérification d'identité est
+              obligatoire. Envoyez votre carte d'identité (recto et verso) et un selfie : un
+              administrateur les examinera en privé sous 48 h, puis le badge Vérifié débloquera
+              vos retraits.
+            </p>
+            <Link
+              to="/verification"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Vérifier mon identité <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {confirmed ? (
         <section className="mt-6 rounded-2xl border border-success/40 bg-success/10 p-6 text-center">

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Store, Smartphone, Search, MapPin, SearchX } from 'lucide-react';
+import { ArrowRight, Store, Smartphone, Search, MapPin, SearchX, ShieldCheck, Download, LifeBuoy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InstallAppButton } from '@/components/InstallAppButton';
@@ -48,10 +48,8 @@ function Index() {
   const [tab, setTab] = useState<SortTab>('new');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  // Boutique de chaque produit
   const shopById = useMemo(() => new Map(data.shops.map(s => [s.id, s])), [data.shops]);
 
-  // Catégories : « Tous » d'abord, les plus remplies ensuite, « Autre » toujours en dernier
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of data.products) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
@@ -60,7 +58,6 @@ function Index() {
       .map(([name]) => name);
   }, [data.products]);
 
-  // Articles filtrés (recherche + catégorie) puis triés (onglet)
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = data.products;
@@ -70,10 +67,8 @@ function Index() {
     return list;
   }, [data.products, query, category, tab]);
 
-  // Nouveau filtre : on repart de 12 articles
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [query, category, tab]);
 
-  // Charger 12 articles de plus au défilement
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = sentinelRef.current;
@@ -90,7 +85,6 @@ function Index() {
   const visible = filtered.slice(0, visibleCount);
   const filtering = query.trim() !== '' || category !== null;
 
-  // Boutiques pour la section dédiée
   const byShop = useMemo(() => {
     const map = new Map<string, number>();
     for (const p of data.products) if (p.boutique_id) map.set(p.boutique_id, (map.get(p.boutique_id) ?? 0) + 1);
@@ -100,13 +94,13 @@ function Index() {
 
   return (
     <div className="ads-surface bg-background text-foreground">
-      {/* Bannière compacte sur mobile pour atteindre les articles plus vite */}
       <section className="commerce-hero relative isolate overflow-hidden border-b border-border">
         <img src={commercePhoto.url} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
         <div className="commerce-hero-shade absolute inset-0 -z-10" />
         <div className="mx-auto flex min-h-[280px] max-w-7xl items-center px-3 py-8 sm:min-h-[440px] sm:px-6 sm:py-16">
           <div className="max-w-lg">
             <p className="mb-3 flex items-center gap-2 text-sm font-medium text-success sm:mb-5"><MapPin className="h-4 w-4" />Le commerce au Niger</p>
+            <p className="mb-2 font-display text-sm font-bold uppercase tracking-[0.25em] text-[#FF6B35]">Apprendre · Entreprendre · Gagner</p>
             <h1 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
               ADS Niger
               <span className="mt-2 block text-2xl font-medium sm:mt-3 sm:text-4xl">Les boutiques.<br />Les produits.<br />Vos découvertes.</span>
@@ -120,7 +114,6 @@ function Index() {
         </div>
       </section>
 
-      {/* Recherche + catégories : fixes en haut au défilement, filtres sans quitter l'accueil */}
       <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-4">
           <form role="search" onSubmit={e => e.preventDefault()} className="flex gap-2">
@@ -162,7 +155,6 @@ function Index() {
         </div>
       </div>
 
-      {/* Les dernières découvertes — avant les boutiques, 2 colonnes sur mobile */}
       <section className="mx-auto max-w-7xl px-3 py-8 sm:px-6 sm:py-10">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold sm:text-3xl">Les dernières découvertes</h2>
@@ -247,6 +239,37 @@ function Index() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* Produits numériques : paiement, livraison, réclamations */}
+      <section className="border-y border-border bg-card/30">
+        <div className="mx-auto max-w-7xl px-3 py-10 sm:px-6 sm:py-12">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-success">Produits numériques</p>
+          <h2 className="text-2xl font-bold sm:text-3xl">Paiement, livraison et réclamations</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <ShieldCheck className="h-7 w-7 text-primary" />
+              <h3 className="mt-3 font-bold">Paiement sécurisé</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Les produits numériques se règlent en toute sécurité via SasPay, le module de paiement intégré à la plateforme.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <Download className="h-7 w-7 text-success" />
+              <h3 className="mt-3 font-bold">Livraison immédiate</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Dès la confirmation du paiement, le fichier se télécharge directement depuis votre compte, sans attente.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <LifeBuoy className="h-7 w-7 text-primary" />
+              <h3 className="mt-3 font-bold">Réclamations sous 7 jours</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Produit non livré ou défectueux ? Contactez le support ADS dans les 7 jours suivant l'achat : nous arbitrons entre acheteur et vendeur.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="mx-auto grid max-w-7xl gap-10 border-t border-border px-4 py-12 sm:px-6 md:grid-cols-2">

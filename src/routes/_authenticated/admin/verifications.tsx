@@ -21,6 +21,7 @@ interface VerificationRow {
   user_id: string;
   doc_type: string;
   doc_path: string;
+  doc_back_path: string | null;
   selfie_path: string;
   activity_path: string | null;
   status: "pending" | "approved" | "refused";
@@ -47,17 +48,16 @@ function AdminVerificationsPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from("identity_verifications")
-      .select("id,user_id,doc_type,doc_path,selfie_path,activity_path,status,reason,created_at,profiles!identity_verifications_user_id_fkey(full_name,member_number)")
+      .select("id,user_id,doc_type,doc_path,doc_back_path,selfie_path,activity_path,status,reason,created_at,profiles!identity_verifications_user_id_fkey(full_name,member_number)")
       .eq("status", "pending")
       .order("created_at", { ascending: true })
       .limit(50);
     if (error) {
-      // Table absente avant migration : page propre, pas d'erreur bloquante
       setUnavailable(true);
       setRows([]);
     } else {
       setUnavailable(false);
-      setRows((data as VerificationRow[]) ?? []);
+      setRows((data as unknown as VerificationRow[]) ?? []);
     }
     setLoading(false);
   }, []);
@@ -148,7 +148,10 @@ function AdminVerificationsPage() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <DocButton onClick={() => void openDoc(r.doc_path)} label="Pièce d'identité" icon={<FileText className="h-4 w-4" />} />
+                <DocButton onClick={() => void openDoc(r.doc_path)} label="Pièce (recto)" icon={<FileText className="h-4 w-4" />} />
+                {r.doc_back_path ? (
+                  <DocButton onClick={() => void openDoc(r.doc_back_path as string)} label="Pièce (verso)" icon={<FileText className="h-4 w-4" />} />
+                ) : null}
                 <DocButton onClick={() => void openDoc(r.selfie_path)} label="Selfie" icon={<Camera className="h-4 w-4" />} />
                 {r.activity_path ? (
                   <DocButton onClick={() => void openDoc(r.activity_path as string)} label="Activité" icon={<Briefcase className="h-4 w-4" />} />
