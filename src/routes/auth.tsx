@@ -232,8 +232,8 @@ function AuthPage() {
             <h1 className="mt-4 font-display text-xl font-extrabold text-foreground">Compte créé !</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Un email de confirmation a été envoyé à <b className="break-all text-foreground">{signedUpEmail}</b>. Cliquez sur le lien pour
-              activer votre compte, puis connectez-vous. Un administrateur validera ensuite votre
-              accès sous 24 h.
+              confirmer votre adresse, puis connectez-vous : vous pourrez activer votre compte
+              pour 2 000 FCFA via SasPay.
             </p>
             <div className="mt-6 grid gap-2">
               <a
@@ -490,7 +490,7 @@ function AuthPage() {
                 </button>
               </div>
               <p className="text-center text-[11px] text-muted-foreground">
-                Votre compte sera validé par un administrateur sous 24 h.
+                Après inscription, activez votre compte en ligne pour 2 000 FCFA (SasPay).
               </p>
             </form>
           )}
