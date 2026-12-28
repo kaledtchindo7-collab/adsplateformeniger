@@ -45,7 +45,9 @@ export function pickId(j: any): string | null {
 
 function pickAmount(j: any): number | null {
   const p = payloadOf(j);
-  const raw = p?.amount ?? j?.amount ?? j?.data?.amount;
+  // /payments/{id}/verify/ renvoie « requested_amount » (montant demandé) ;
+  // les autres réponses utilisent « amount ». Jamais debited_amount (frais).
+  const raw = p?.amount ?? p?.requested_amount ?? j?.amount ?? j?.data?.amount;
   if (raw === null || raw === undefined || raw === "") return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;

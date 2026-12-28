@@ -127,6 +127,13 @@
       "when": 1798379186686,
       "tag": "0017_transfert_verification_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0018_enum_transfert_activation",
+      "breakpoints": true
     }
   ]
 }

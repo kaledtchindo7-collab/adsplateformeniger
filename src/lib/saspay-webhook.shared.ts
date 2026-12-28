@@ -65,13 +65,37 @@ export async function handleSaspayWebhook(request: Request): Promise<Response> {
     ? pq.eq("provider_payment_id", providerId)
     : pq.eq("id", productHint ?? "00000000-0000-0000-0000-000000000000");
   const { data: pr } = await pq.maybeSingle();
-  if (!pr) return Response.json({ ok: true, ignored: true });
-  const res = await reconcileProductPayment((pr as any).id);
-  if (res.status === "SUCCESS") {
-    const { sendTelegramNotification } = await import("@/lib/telegram.server");
-    void sendTelegramNotification(
-      `[ADS] Commande payée (produit numérique)\nMontant : ${Number((pr as any).amount ?? 0).toLocaleString("fr-FR")} FCFA\nProduit : ${(pr as any).product_id ?? "n/a"}`,
-    );
+  if (pr) {
+    const res = await reconcileProductPayment((pr as any).id);
+    if (res.status === "SUCCESS") {
+      const { sendTelegramNotification } = await import("@/lib/telegram.server");
+      void sendTelegramNotification(
+        `[ADS] Commande payée (produit numérique)\nMontant : ${Number((pr as any).amount ?? 0).toLocaleString("fr-FR")} FCFA\nProduit : ${(pr as any).product_id ?? "n/a"}`,
+      );
+    }
+    return Response.json({ ok: true, status: res.status });
   }
-  return Response.json({ ok: true, status: res.status });
+
+  // 3) Paiement d'activation d'inscription (2 000 FCFA)
+  //    Les webhooks SasPay ne transportent pas les métadonnées : le
+  //    rapprochement se fait par identifiant de transaction (re-lecture de
+  //    chaque session d'activation en attente), puis la transaction est
+  //    re-lue et contrôlée (montant 2 000, devise XOF) avant l'activation
+  //    unique du compte — jamais sur la seule foi du corps du webhook.
+  if (providerId && (type === "transaction.success" || type === "transaction.failed")) {
+    const { reconcileActivationByTransaction, failActivationByTransaction } = await import("@/lib/activation.server");
+    const activation =
+      type === "transaction.success"
+        ? await reconcileActivationByTransaction(providerId)
+        : await failActivationByTransaction(providerId);
+    if (activation.status !== "NOT_FOUND") {
+      if (activation.status === "SUCCESS") {
+        const { sendTelegramNotification } = await import("@/lib/telegram.server");
+        void sendTelegramNotification("[ADS] Inscription payée — compte activé\nMontant : 2 000 FCFA");
+      }
+      return Response.json({ ok: true, activation: activation.status });
+    }
+  }
+
+  return Response.json({ ok: true, ignored: true });
 }
