@@ -21,7 +21,6 @@ const MEMBER_PREFIXES = [
   "/carte",
   "/createurs",
   "/connect",
-  "/en-attente",
   "/verification",
   "/monetisation",
   "/email",
@@ -29,7 +28,7 @@ const MEMBER_PREFIXES = [
 ];
 
 /** Masquée dans l'espace admin et sur les pages d'argent (dépôt, retrait, transfert, paiement). */
-const HIDDEN_PREFIXES = ["/admin", "/depot", "/retrait", "/transfert"];
+const HIDDEN_PREFIXES = ["/admin", "/depot", "/retrait", "/transfert", "/activer"];
 
 function useShowTabBar(): boolean {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
