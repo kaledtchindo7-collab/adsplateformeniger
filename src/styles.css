@@ -46,6 +46,11 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-wallet-action: var(--wallet-action);
+  --color-wallet-action-foreground: var(--wallet-action-foreground);
+  --color-wallet-deposit: var(--wallet-deposit);
+  --color-wallet-deposit-foreground: var(--wallet-deposit-foreground);
+
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
 
@@ -126,6 +131,17 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.704 0.192 39);
+}
+
+/* Actions du wallet — charte : bleu nuit #1C2947 / icônes blanches ;
+   « Déposer » orange #FF6B35 / icône bleu nuit #0A1530.
+   Tokens de thème identiques en clair et en sombre : lisibles partout. */
+:root,
+.dark {
+  --wallet-action: #1c2947;
+  --wallet-action-foreground: #ffffff;
+  --wallet-deposit: #ff6b35;
+  --wallet-deposit-foreground: #0a1530;
 }
 
 @layer base {
