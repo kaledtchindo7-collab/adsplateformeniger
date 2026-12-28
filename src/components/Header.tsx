@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Menu, X, Shield, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@components/ui/button";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,7 +65,7 @@ export function Header() {
           {user ? (
             <>
               <NotificationsBell />
-              <Link to={status === "active" ? "/dashboard" : "/en-attente"}
+              <Link to={status === "active" ? "/dashboard" : "/activer"}
                 className="ml-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent">
                 Mon compte
               </Link>
@@ -101,7 +101,7 @@ export function Header() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/85 hover:bg-accent"
+                className="rounded-lg px-4 py-2.5 text-sm font-medium text-foreground/85 hover:bg-accent"
                 activeProps={{ className: "bg-accent" }}
                 activeOptions={{ exact: true }}
               >
@@ -116,7 +116,7 @@ export function Header() {
             )}
             {user ? (
               <>
-                <Link to={status === "active" ? "/dashboard" : "/en-attente"} onClick={() => setOpen(false)}
+                <Link to={status === "active" ? "/dashboard" : "/activer"} onClick={() => setOpen(false)}
                   className="rounded-lg border border-border px-3 py-2.5 text-sm font-medium">
                   Mon compte
                 </Link>

@@ -121,7 +121,7 @@ function Dashboard() {
   useEffect(() => {
     if (loading) return;
     if (status && status !== "active") {
-      navigate({ to: "/en-attente" });
+      navigate({ to: "/activer" });
       return;
     }
     load();
@@ -308,28 +308,28 @@ function Dashboard() {
               {hide(fmt(data.balance))}
             </div>
           </div>
-          <div className="flex flex-col items-center gap-2">
-            <button
-              onClick={toggleMask}
-              aria-label={masked ? "Afficher le solde" : "Masquer le solde"}
-              className="grid h-13 w-13 place-items-center rounded-full bg-[#FFF0EA] p-3.5 text-foreground transition active:scale-95"
-              style={{ width: 52, height: 52 }}
-            >
-              {masked ? <Eye className="h-6 w-6" /> : <EyeOff className="h-6 w-6" />}
-            </button>
+          {/* Icône d'actualisation à gauche du bouton œil, sur la même ligne */}
+          <div className="flex items-center gap-2">
             <button
               onClick={load}
               aria-label="Rafraîchir le solde"
-              className="text-muted-foreground transition hover:text-foreground"
+              className="grid h-11 w-11 place-items-center rounded-full bg-wallet-action text-wallet-action-foreground transition hover:opacity-90 active:scale-95"
             >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              onClick={toggleMask}
+              aria-label={masked ? "Afficher le solde" : "Masquer le solde"}
+              className="grid h-13 w-13 place-items-center rounded-full bg-wallet-action text-wallet-action-foreground transition hover:opacity-90 active:scale-95"
+            >
+              {masked ? <Eye className="h-6 w-6" /> : <EyeOff className="h-6 w-6" />}
             </button>
           </div>
         </section>
 
         {/* Actions du wallet + identifiant ADS */}
         <section aria-label="Actions du portefeuille" className="space-y-4 rounded-[24px] border border-border bg-card p-4">
-          <div className="flex justify-between">
+          <div className="grid grid-cols-5 gap-2">
             <WalletAction label="Déposer" to="/depot" accent icon={<ArrowDownLeft className="h-6 w-6" />} />
             <WalletAction label="Retirer" to="/retrait" icon={<ArrowUpRight className="h-6 w-6" />} />
             <WalletAction label="Transférer" to="/transfert" icon={<ArrowLeftRight className="h-6 w-6" />} />
@@ -492,17 +492,19 @@ function WalletAction({
   icon: React.ReactNode;
   accent?: boolean;
 }) {
-  const cls = "flex flex-col items-center gap-2 text-[13px] font-semibold text-foreground transition active:scale-95";
+  const cls = "flex min-w-0 flex-col items-center gap-2 transition active:scale-95";
   const inner = (
     <>
       <span
-        className={`grid h-12 w-14 place-items-center rounded-[18px] ${
-          accent ? "bg-[#FF6B35] text-white" : "bg-[#F1F3F8] text-foreground"
+        className={`grid h-13 w-full place-items-center rounded-[16px] ${
+          accent
+            ? "bg-wallet-deposit text-wallet-deposit-foreground"
+            : "bg-wallet-action text-wallet-action-foreground"
         }`}
       >
         {icon}
       </span>
-      <span>{label}</span>
+      <span className="whitespace-nowrap text-[12px] font-semibold leading-none text-foreground">{label}</span>
     </>
   );
   return to ? (
