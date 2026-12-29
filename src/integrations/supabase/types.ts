@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      activation_payments: {
+        Row: {
+          activated_at: string | null
+          amount: number
+          checkout_url: string | null
+          created_at: string
+          currency: string
+          id: string
+          provider_checkout_id: string | null
+          provider_transaction_id: string | null
+          raw: Json | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          amount: number
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          provider_checkout_id?: string | null
+          provider_transaction_id?: string | null
+          raw?: Json | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activated_at?: string | null
+          amount?: number
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          provider_checkout_id?: string | null
+          provider_transaction_id?: string | null
+          raw?: Json | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       access_tokens: {
         Row: {
           created_at: string
@@ -2214,6 +2260,14 @@ export type Database = {
       }
     }
     Functions: {
+      complete_activation_payment: {
+        Args: { _id: string; _provider_tx?: Json | null }
+        Returns: Json
+      }
+      fail_activation_payment: {
+        Args: { _id: string; _provider_status?: string }
+        Returns: undefined
+      }
       admin_adjust_balance: {
         Args: { _delta: number; _reason: string; _user_id: string }
         Returns: Json
