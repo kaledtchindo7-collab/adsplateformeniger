@@ -107,7 +107,7 @@ function SettingsPage() {
       <div className="flex flex-wrap gap-2"><Button onClick={togglePush} disabled={busy}>{busy && <Loader2 className="animate-spin" />}{push ? "Désactiver" : "Activer les notifications"}</Button><Button variant="outline" disabled={!push || busy} onClick={testPush}>Envoyer un test</Button></div>
     </section>
     <section className="py-5 space-y-5 border-b border-border">
-      <div className="flex items-center justify-between gap-3"><label htmlFor="notification-sound" className="flex gap-2 items-center"><Volume2 className="h-5 w-5" />Alertes sonores</label><Switch id="notification-sound" checked={preferences.sound} onCheckedCheckedChange={(value: boolean) => updatePreference("sound", value)} /></div>
+      <div className="flex items-center justify-between gap-3"><label htmlFor="notification-sound" className="flex gap-2 items-center"><Volume2 className="h-5 w-5" />Alertes sonores</label><Switch id="notification-sound" checked={preferences.sound} onCheckedChange={(value) => updatePreference("sound", value)} /></div>
       <div className="flex items-center justify-between gap-3"><label htmlFor="notification-vibration" className="flex gap-2 items-center"><Vibrate className="h-5 w-5" />Vibration</label><Switch id="notification-vibration" checked={preferences.vibration} onCheckedChange={(value) => updatePreference("vibration", value)} /></div>
       <div className="flex flex-wrap gap-2">{[["sale", "Son vente"], ["gain", "Son gain"], ["message", "Son message"]].map(([type, label]) => <Button key={type} variant="outline" onClick={() => playNotificationSound(type)}><Volume2 />{label}</Button>)}</div>
     </section>
