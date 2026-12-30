@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export function Footer() {
   return (
@@ -8,7 +7,7 @@ export function Footer() {
         <div className="md:col-span-2">
           <div className="flex items-center gap-2.5">
             <img
-              src={adsLogo.url}
+              src="/icon-512.png"
               alt="Logo ADS"
               className="h-10 w-10 rounded-md object-cover"
             />

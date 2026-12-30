@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { Eye, EyeOff, ArrowLeft, MessageCircle, Mail, AlertCircle } from "lucide-react";
@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { AuthHero } from "@/components/AuthHero";
 import { SubmitButton } from "@/components/SubmitButton";
 import { COUNTRIES, getCountry } from "@/components/Flags";
-import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -286,7 +285,7 @@ function AuthPage() {
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-elegant sm:p-8">
           <img
-            src={adsLogo.url}
+            src="/icon-512.png"
             alt="Logo ADS"
             className="mx-auto h-14 w-14 rounded-2xl object-cover shadow-elegant"
           />

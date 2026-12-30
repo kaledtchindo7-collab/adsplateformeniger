@@ -8,7 +8,7 @@ import { InstallAppButton } from '@/components/InstallAppButton';
 import { ProductTile, ShopTile } from '@/components/ShopCatalog';
 import { catalogQuery } from '@/lib/shops.queries';
 import { AppErrorState, AppNotFound } from '@/components/AppErrorState';
-import commercePhoto from '@/assets/commerce-editorial.jpg.asset.json';
+import commercePhotoImg from '@/assets/banner-business-ads.jpg';
 
 const PAGE_SIZE = 12;
 
@@ -17,14 +17,11 @@ export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
       { title: 'ADS Niger — Découvrez les boutiques et leurs produits' },
-      { name: 'description', content: 'Explorez les boutiques des membres ADS Niger, leurs produits et leurs créations numériques. Retrouvez les vendeurs et leurs catalogues.' },
+      { name: 'description', content: 'Explorez les boutiques des membres ADS Niger, leurs produits et leurs catalogues. Retrouvez les vendeurs et leurs catalogues.' },
       { property: 'og:title', content: 'ADS Niger — Les boutiques à découvrir' },
       { property: 'og:description', content: 'Les commerces, les produits et les créations des membres ADS Niger, réunis au même endroit.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary_large_image' },
-      ...(commercePhoto.url.startsWith('https://')
-        ? [{ property: 'og:image', content: commercePhoto.url }, { name: 'twitter:image', content: commercePhoto.url }]
-        : []),
     ],
   }),
   component: Index,
@@ -95,7 +92,7 @@ function Index() {
   return (
     <div className="ads-surface bg-background text-foreground">
       <section className="commerce-hero relative isolate overflow-hidden border-b border-border">
-        <img src={commercePhoto.url} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
+        <img src={commercePhotoImg} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
         <div className="commerce-hero-shade absolute inset-0 -z-10" />
         <div className="mx-auto flex min-h-[280px] max-w-7xl items-center px-3 py-8 sm:min-h-[440px] sm:px-6 sm:py-16">
           <div className="max-w-lg">

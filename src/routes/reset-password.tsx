@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -111,7 +110,7 @@ function ResetPasswordPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <img src={adsLogo.url} alt="ADS" className="h-14 w-14 rounded-2xl object-cover shadow-lg ring-1 ring-border" />
+          <img src="/icon-512.png" alt="ADS" className="h-14 w-14 rounded-2xl object-cover shadow-lg ring-1 ring-border" />
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Apprendre · Entreprendre · Gagner</p>
         </div>
 

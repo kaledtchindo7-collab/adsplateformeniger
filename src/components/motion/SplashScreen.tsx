@@ -1,12 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
-import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 const KEY = "ads_splash_shown";
 const DURATION = 1100;
 
 type Props = {
-  /** true = n'afficher l'écran de démarrage que dans l'application installée */
+  /** true = n'affiche l'écran de démarrage que dans l'application installée */
   onlyInstalled?: boolean;
 };
 
@@ -62,7 +61,7 @@ export function SplashScreen({ onlyInstalled = false }: Props) {
             className="flex flex-col items-center gap-5"
           >
             <img
-              src={adsLogo.url}
+              src="/icon-512.png"
               alt="Logo ADS"
               decoding="async"
               className="h-24 w-24 rounded-3xl object-cover shadow-2xl ring-1 ring-white/10"

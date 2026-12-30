@@ -1,6 +1,8 @@
-const VERSION = "ads-v1";
+const VERSION = "ads-v2";
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
+
+const PRECACHE = [OFFLINE_URL, "/icon-512.png"];
 
 const NEVER_CACHE = [
   "/api", "/admin", "/wallet", "/auth", "/login",
@@ -8,19 +10,25 @@ const NEVER_CACHE = [
 ];
 
 self.addEventListener("install", (event) => {
+  // Mise en cache individuelle : un fichier manquant ne fait plus échouer
+  // toute l'installation du service worker (crash PWA sur mobile corrigé).
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, "/icon-192.png", "/icon-512.png"]))
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      await Promise.allSettled(PRECACHE.map((url) => cache.add(url)));
+      await self.skipWaiting();
+    })()
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k)))
-    )
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k)));
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {

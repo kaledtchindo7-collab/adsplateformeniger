@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationsBell } from "@/components/NotificationsBell";
-import adsLogo from "@/assets/ads-logo.jpg.asset.json";
 
 const navItems = [
   { to: "/", label: "Accueil" },
@@ -30,7 +29,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5">
           <img
-            src={adsLogo.url}
+            src="/icon-512.png"
             alt="Logo ADS"
             className="h-9 w-9 rounded-md object-cover"
           />
