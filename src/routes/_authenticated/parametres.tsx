@@ -38,6 +38,7 @@ function SettingsPage() {
     if (busy) return; setBusy(true);
     try {
       if (!window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("Sur iPhone, ajoutez ADS à l’écran d’accueil puis ouvrez l’application.");
+      if (/whatsapp|fb_iab|fban|fbav|instagram|snapchat|tiktok/i.test(navigator.userAgent)) throw new Error("Vous avez ouvert ADS depuis une application (WhatsApp, Facebook, TikTok…). Ouvrez ADS directement dans Chrome ou Safari pour activer les notifications.");
       if (push) {
         const registration = await navigator.serviceWorker.getRegistration("/");
         const subscription = registration ? await registration.pushManager.getSubscription() : null;
@@ -57,11 +58,31 @@ function SettingsPage() {
       });
       const padded = config.publicKey.replace(/-/g, "+").replace(/_/g, "/");
       const key = Uint8Array.from(atob(padded + "=".repeat((4 - padded.length % 4) % 4)), (character) => character.charCodeAt(0));
-      const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const getOrSubscribe = async (): Promise<PushSubscription> => {
+        const existing = await registration.pushManager.getSubscription();
+        if (existing) return existing;
+        return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      };
+      let subscription: PushSubscription | null = null;
+      try { subscription = await getOrSubscribe(); }
+      catch (firstError) {
+        const rawMessage = firstError instanceof Error ? firstError.message : String(firstError);
+        const transient = (firstError instanceof DOMException && firstError.name === "AbortError") || /push service|network|timeout|unreachable/i.test(rawMessage);
+        if (!transient) throw firstError;
+        await new Promise((resolve) => window.setTimeout(resolve, 2500));
+        subscription = await getOrSubscribe();
+      }
+      if (!subscription) throw new Error("Activation impossible");
       const json = subscription.toJSON();
       await savePushSubscription({ data: { endpoint: subscription.endpoint, p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "", appareil: navigator.userAgent.slice(0, 200) } });
       setPush(true); setStatus("Activées sur ce téléphone"); toast.success("Notifications activées");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Activation impossible"); }
+    } catch (error) {
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      if (/push service error/i.test(rawMessage)) {
+        setStatus("Service de notifications du navigateur injoignable");
+        toast.error("Le service de notifications du navigateur est injoignable. Ouvrez ADS directement dans Chrome (pas depuis WhatsApp), vérifiez la connexion internet et mettez à jour les Services Google Play, puis réessayez. Les alertes restent visibles dans l’application.");
+      } else { toast.error(rawMessage || "Activation impossible"); }
+    }
     finally { setBusy(false); }
   }
   async function testPush() { setBusy(true); try { await testPushNotification(); toast.success("Test envoyé au téléphone"); } catch (error) { toast.error(error instanceof Error ? error.message : "Test impossible"); } finally { setBusy(false); } }
@@ -86,7 +107,7 @@ function SettingsPage() {
       <div className="flex flex-wrap gap-2"><Button onClick={togglePush} disabled={busy}>{busy && <Loader2 className="animate-spin" />}{push ? "Désactiver" : "Activer les notifications"}</Button><Button variant="outline" disabled={!push || busy} onClick={testPush}>Envoyer un test</Button></div>
     </section>
     <section className="py-5 space-y-5 border-b border-border">
-      <div className="flex items-center justify-between gap-3"><label htmlFor="notification-sound" className="flex gap-2 items-center"><Volume2 className="h-5 w-5" />Alertes sonores</label><Switch id="notification-sound" checked={preferences.sound} onCheckedChange={(value) => updatePreference("sound", value)} /></div>
+      <div className="flex items-center justify-between gap-3"><label htmlFor="notification-sound" className="flex gap-2 items-center"><Volume2 className="h-5 w-5" />Alertes sonores</label><Switch id="notification-sound" checked={preferences.sound} onCheckedCheckedChange={(value: boolean) => updatePreference("sound", value)} /></div>
       <div className="flex items-center justify-between gap-3"><label htmlFor="notification-vibration" className="flex gap-2 items-center"><Vibrate className="h-5 w-5" />Vibration</label><Switch id="notification-vibration" checked={preferences.vibration} onCheckedChange={(value) => updatePreference("vibration", value)} /></div>
       <div className="flex flex-wrap gap-2">{[["sale", "Son vente"], ["gain", "Son gain"], ["message", "Son message"]].map(([type, label]) => <Button key={type} variant="outline" onClick={() => playNotificationSound(type)}><Volume2 />{label}</Button>)}</div>
     </section>
