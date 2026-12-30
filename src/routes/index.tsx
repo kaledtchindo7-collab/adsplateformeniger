@@ -17,7 +17,7 @@ export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
       { title: 'ADS Niger — Découvrez les boutiques et leurs produits' },
-      { name: 'description', content: 'Explorez les boutiques des membres ADS Niger, leurs produits et leurs catalogues. Retrouvez les vendeurs et leurs catalogues.' },
+      { name: 'description', content: 'Explorez les boutiques des membres ADS Niger, leurs produits et leurs créations numériques. Retrouvez les vendeurs et leurs catalogues.' },
       { property: 'og:title', content: 'ADS Niger — Les boutiques à découvrir' },
       { property: 'og:description', content: 'Les commerces, les produits et les créations des membres ADS Niger, réunis au même endroit.' },
       { property: 'og:type', content: 'website' },

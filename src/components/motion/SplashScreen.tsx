@@ -5,7 +5,7 @@ const KEY = "ads_splash_shown";
 const DURATION = 1100;
 
 type Props = {
-  /** true = n'affiche l'écran de démarrage que dans l'application installée */
+  /** true = n'afficher l'écran de démarrage que dans l'application installée */
   onlyInstalled?: boolean;
 };
 
