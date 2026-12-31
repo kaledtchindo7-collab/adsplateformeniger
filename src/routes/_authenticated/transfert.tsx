@@ -1,23 +1,38 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrate } from "@/components/motion";
 import {
-  ArrowLeft, ArrowRight, ScanLine, BadgeCheck, ShieldCheck, Loader2, Check,
-  Download, ArrowLeftRight,
+  ArrowLeft,
+  ArrowRight,
+  ScanLine,
+  BadgeCheck,
+  ShieldCheck,
+  Loader2,
+  Check,
+  Download,
+  ArrowLeftRight,
 } from "lucide-react";
 import { QrScanner } from "@/components/QrScanner";
 import { generateReceipt } from "@/lib/receipt";
+import { sendTransferEmails } from "@/lib/member-emails.functions";
 
 export const Route = createFileRoute("/_authenticated/transfert")({
   validateSearch: (search: Record<string, unknown>) => ({
     to: typeof search.to === "string" ? search.to : undefined,
   }),
-  head: () => ({ meta: [
-    { title: "Transférer de l'argent — ADS Niger" },
-    { name: "description", content: "Transfert sécurisé par identifiant ADS ou QR : confirmation du destinataire, code PIN et reçu." },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "Transférer de l'argent — ADS Niger" },
+      {
+        name: "description",
+        content:
+          "Transfert sécurisé par identifiant ADS ou QR : confirmation du destinataire, code PIN et reçu.",
+      },
+    ],
+  }),
   component: TransfertPage,
 });
 
@@ -58,11 +73,16 @@ function TransfertPage() {
   const [busy, setBusy] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [result, setResult] = useState<TransferResult | null>(null);
+  const sendTransferMail = useServerFn(sendTransferEmails);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: u }) => {
       if (!u.user) return;
-      supabase.from("wallets").select("balance").eq("user_id", u.user.id).maybeSingle()
+      supabase
+        .from("wallets")
+        .select("balance")
+        .eq("user_id", u.user.id)
+        .maybeSingle()
         .then(({ data }) => setBalance(Number(data?.balance ?? 0)));
     });
   }, []);
@@ -132,6 +152,15 @@ function TransfertPage() {
       setPin("");
       setStep(6);
       celebrate();
+      // Emails expéditeur + destinataire — meilleure effort, jamais bloquant.
+      void sendTransferMail({
+        data: {
+          recipientId: res.recipient_id,
+          recipientName: res.recipient_name,
+          amount: amt,
+          fee: Number(res.fee),
+        },
+      }).catch(() => {});
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Transfert impossible. Réessayez.");
     } finally {
@@ -158,18 +187,25 @@ function TransfertPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-4 pb-24">
-      <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        to="/dashboard"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+      >
         <ArrowLeft className="h-4 w-4" /> Retour à l'accueil
       </Link>
 
       <div className="mt-4 flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-success">Wallet ADS</p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">Transférer de l'argent</h1>
+          <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
+            Transférer de l'argent
+          </h1>
         </div>
         <div className="rounded-xl border border-border bg-card px-3 py-2 text-right">
           <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Solde</div>
-          <div className="font-display text-base font-extrabold tabular-nums">{balance.toLocaleString("fr-FR")} FCFA</div>
+          <div className="font-display text-base font-extrabold tabular-nums">
+            {balance.toLocaleString("fr-FR")} FCFA
+          </div>
         </div>
       </div>
 
@@ -187,7 +223,9 @@ function TransfertPage() {
       {step === 1 && (
         <section className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5">
           <div>
-            <label htmlFor="dest" className="text-sm font-semibold">Destinataire</label>
+            <label htmlFor="dest" className="text-sm font-semibold">
+              Destinataire
+            </label>
             <div className="mt-2 flex gap-2">
               <div className="relative flex-1">
                 <input
@@ -210,7 +248,8 @@ function TransfertPage() {
               </button>
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Demandez l'identifiant ADS du destinataire (ADS-XXXXX) ou scannez son QR depuis son écran « Recevoir ».
+              Demandez l'identifiant ADS du destinataire (ADS-XXXXX) ou scannez son QR depuis son
+              écran « Recevoir ».
             </p>
           </div>
           <button
@@ -231,7 +270,11 @@ function TransfertPage() {
           <h2 className="text-sm font-bold">Confirmez le destinataire</h2>
           <div className="flex items-center gap-3.5 rounded-xl border border-border bg-background p-3.5">
             {recipient.avatar_url ? (
-              <img src={recipient.avatar_url} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+              <img
+                src={recipient.avatar_url}
+                alt=""
+                className="h-14 w-14 shrink-0 rounded-full object-cover"
+              />
             ) : (
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#2A395C] text-lg font-extrabold text-white">
                 {recipient.full_name.charAt(0).toUpperCase()}
@@ -241,21 +284,30 @@ function TransfertPage() {
               <div className="flex items-center gap-1.5">
                 <span className="truncate font-bold text-foreground">{recipient.full_name}</span>
                 {recipient.badge_verified && (
-                  <span title="Compte vérifié" className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-success">
-                    <BadgeCheck className="h-3.5 w-3.5" />Vérifié
+                  <span
+                    title="Compte vérifié"
+                    className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-success"
+                  >
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    Vérifié
                   </span>
                 )}
               </div>
               <div className="font-mono text-xs text-muted-foreground">{recipient.ads_id}</div>
               {recipient.phone_masked && (
-                <div className="text-xs text-muted-foreground">Téléphone : {recipient.phone_masked}</div>
+                <div className="text-xs text-muted-foreground">
+                  Téléphone : {recipient.phone_masked}
+                </div>
               )}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => { setRecipient(null); setStep(1); }}
+              onClick={() => {
+                setRecipient(null);
+                setStep(1);
+              }}
               className="rounded-xl border border-input py-3 text-sm font-semibold"
             >
               Ce n'est pas lui
@@ -285,13 +337,34 @@ function TransfertPage() {
             className="w-full rounded-xl border border-border bg-background px-4 py-3 text-2xl font-extrabold tabular-nums"
           />
           <div className="rounded-xl bg-muted p-3 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Frais ({FEE * 100} %)</span><span>-{fee.toLocaleString("fr-FR")} FCFA</span></div>
-            <div className="mt-1 flex justify-between font-bold"><span>Reçu par le destinataire</span><span>{net.toLocaleString("fr-FR")} FCFA</span></div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Frais ({FEE * 100} %)</span>
+              <span>-{fee.toLocaleString("fr-FR")} FCFA</span>
+            </div>
+            <div className="mt-1 flex justify-between font-bold">
+              <span>Reçu par le destinataire</span>
+              <span>{net.toLocaleString("fr-FR")} FCFA</span>
+            </div>
           </div>
-          <p className="text-xs text-muted-foreground">Minimum {MIN.toLocaleString("fr-FR")} FCFA · Solde {balance.toLocaleString("fr-FR")} FCFA</p>
+          <p className="text-xs text-muted-foreground">
+            Minimum {MIN.toLocaleString("fr-FR")} FCFA · Solde {balance.toLocaleString("fr-FR")}{" "}
+            FCFA
+          </p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setStep(2)} className="rounded-xl border border-input py-3 text-sm font-semibold">Retour</button>
-            <button type="button" onClick={goAmount} className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground">Continuer</button>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="rounded-xl border border-input py-3 text-sm font-semibold"
+            >
+              Retour
+            </button>
+            <button
+              type="button"
+              onClick={goAmount}
+              className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground"
+            >
+              Continuer
+            </button>
           </div>
         </section>
       )}
@@ -301,18 +374,47 @@ function TransfertPage() {
         <section className="mt-5 space-y-4 rounded-2xl border border-border bg-card p-5">
           <h2 className="text-sm font-bold">Récapitulatif</h2>
           <dl className="space-y-2 rounded-xl bg-muted p-3.5 text-sm">
-            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Destinataire</dt><dd className="text-right font-semibold">{recipient.full_name}<span className="block font-mono text-xs font-normal text-muted-foreground">{recipient.ads_id}</span></dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Montant débité</dt><dd className="font-semibold">{amt.toLocaleString("fr-FR")} FCFA</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Frais ({FEE * 100} %)</dt><dd className="text-primary">-{fee.toLocaleString("fr-FR")} FCFA</dd></div>
-            <div className="flex justify-between border-t border-border pt-2"><dt className="font-bold">Reçu par le destinataire</dt><dd className="font-bold text-success">{net.toLocaleString("fr-FR")} FCFA</dd></div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Destinataire</dt>
+              <dd className="text-right font-semibold">
+                {recipient.full_name}
+                <span className="block font-mono text-xs font-normal text-muted-foreground">
+                  {recipient.ads_id}
+                </span>
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Montant débité</dt>
+              <dd className="font-semibold">{amt.toLocaleString("fr-FR")} FCFA</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Frais ({FEE * 100} %)</dt>
+              <dd className="text-primary">-{fee.toLocaleString("fr-FR")} FCFA</dd>
+            </div>
+            <div className="flex justify-between border-t border-border pt-2">
+              <dt className="font-bold">Reçu par le destinataire</dt>
+              <dd className="font-bold text-success">{net.toLocaleString("fr-FR")} FCFA</dd>
+            </div>
           </dl>
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
             <span>Vérifiez bien l'identifiant : un transfert envoyé ne peut pas être annulé.</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setStep(3)} className="rounded-xl border border-input py-3 text-sm font-semibold">Modifier</button>
-            <button type="button" onClick={() => setStep(5)} className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground">Confirmer</button>
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="rounded-xl border border-input py-3 text-sm font-semibold"
+            >
+              Modifier
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(5)}
+              className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground"
+            >
+              Confirmer
+            </button>
           </div>
         </section>
       )}
@@ -332,18 +434,31 @@ function TransfertPage() {
             className="w-full rounded-xl border border-border bg-background px-4 py-3 text-center text-2xl font-extrabold tracking-[0.6em]"
           />
           <p className="text-xs text-muted-foreground">
-            C'est le code PIN de votre wallet. Après 3 codes faux, les transferts sont bloqués 24 heures.
-            <Link to="/parametres" className="ml-1 font-semibold text-primary underline">Créer ou modifier mon PIN</Link>
+            C'est le code PIN de votre wallet. Après 3 codes faux, les transferts sont bloqués 24
+            heures.
+            <Link to="/parametres" className="ml-1 font-semibold text-primary underline">
+              Créer ou modifier mon PIN
+            </Link>
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setStep(4)} className="rounded-xl border border-input py-3 text-sm font-semibold">Retour</button>
+            <button
+              type="button"
+              onClick={() => setStep(4)}
+              className="rounded-xl border border-input py-3 text-sm font-semibold"
+            >
+              Retour
+            </button>
             <button
               type="button"
               onClick={() => void submit()}
               disabled={busy || pin.length !== 4}
               className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50"
             >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowLeftRight className="h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowLeftRight className="h-4 w-4" />
+              )}
               {busy ? "Transfert en cours…" : "Valider le transfert"}
             </button>
           </div>
@@ -358,13 +473,38 @@ function TransfertPage() {
           </span>
           <h2 className="text-lg font-bold text-success">Transfert effectué</h2>
           <dl className="mx-auto max-w-xs space-y-1.5 rounded-xl bg-card p-3.5 text-left text-sm">
-            <div className="flex justify-between"><dt className="text-muted-foreground">Destinataire</dt><dd className="font-semibold">{recipient.full_name}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Identifiant</dt><dd className="font-mono">{recipient.ads_id}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Montant débité</dt><dd className="font-semibold">{amt.toLocaleString("fr-FR")} FCFA</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Frais</dt><dd>{result.fee.toLocaleString("fr-FR")} FCFA</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Reçu par le destinataire</dt><dd className="font-semibold text-success">{result.net.toLocaleString("fr-FR")} FCFA</dd></div>
-            <div className="flex justify-between border-t border-border pt-1.5"><dt className="text-muted-foreground">Nouveau solde</dt><dd className="font-bold tabular-nums">{Number(result.balance).toLocaleString("fr-FR")} FCFA</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Référence</dt><dd className="font-mono text-xs">{String(result.id).slice(0, 8).toUpperCase()}</dd></div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Destinataire</dt>
+              <dd className="font-semibold">{recipient.full_name}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Identifiant</dt>
+              <dd className="font-mono">{recipient.ads_id}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Montant débité</dt>
+              <dd className="font-semibold">{amt.toLocaleString("fr-FR")} FCFA</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Frais</dt>
+              <dd>{result.fee.toLocaleString("fr-FR")} FCFA</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Reçu par le destinataire</dt>
+              <dd className="font-semibold text-success">
+                {result.net.toLocaleString("fr-FR")} FCFA
+              </dd>
+            </div>
+            <div className="flex justify-between border-t border-border pt-1.5">
+              <dt className="text-muted-foreground">Nouveau solde</dt>
+              <dd className="font-bold tabular-nums">
+                {Number(result.balance).toLocaleString("fr-FR")} FCFA
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Référence</dt>
+              <dd className="font-mono text-xs">{String(result.id).slice(0, 8).toUpperCase()}</dd>
+            </div>
           </dl>
           <div className="grid gap-2 sm:grid-cols-2">
             <button
@@ -372,7 +512,8 @@ function TransfertPage() {
               onClick={() => void downloadReceipt()}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card py-3 text-sm font-semibold"
             >
-              <Download className="h-4 w-4" />Télécharger le reçu
+              <Download className="h-4 w-4" />
+              Télécharger le reçu
             </button>
             <button
               type="button"
