@@ -47,7 +47,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const reponse = await fetch(requete);
         if (reponse.ok && !reponse.redirected && estPublique(url.pathname)) {
-          event.waitUntil(cache.put(reponse, reponse.clone()).then(() => limiter(PAGES, 30)));
+          event.waitUntil(cache.put(requete, reponse.clone()).then(() => limiter(PAGES, 30)));
         }
         return reponse;
       } catch {
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
     if (copie) return copie;
     const reponse = await fetch(requete);
     if (reponse.ok || reponse.type === 'opaque') {
-      event.waitUntil(cache.put(reponse, reponse.clone()).then(() => limiter(FICHIERS, 120)));
+      event.waitUntil(cache.put(requete, reponse.clone()).then(() => limiter(FICHIERS, 120)));
     }
     return reponse;
   })());
