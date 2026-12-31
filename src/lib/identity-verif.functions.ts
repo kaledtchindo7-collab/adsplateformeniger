@@ -30,6 +30,13 @@ export const submitIdentityVerification = createServerFn({ method: "POST" })
       _consent: data.consent,
     });
     if (error) throw new Error(error.message);
+    // Email « documents reçus » au membre — meilleure effort, jamais bloquant.
+    try {
+      const { sendIdentityEmail } = await import("./member-emails.server");
+      void sendIdentityEmail({ userId: context.userId, status: "received" }).catch(() => {});
+    } catch {
+      /* jamais bloquant */
+    }
     const { sendAdminAlert } = await import("@/lib/admin-alerts.server");
     void sendAdminAlert({
       kind: "identity_verification",
@@ -97,6 +104,26 @@ export const decideIdentityVerification = createServerFn({ method: "POST" })
       _reason: data.reason ?? undefined,
     });
     if (error) throw new Error(error.message);
+    // Email « badge activé / vérification refusée » au membre — meilleure effort.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { sendIdentityEmail } = await import("./member-emails.server");
+      const { data: verif } = await supabaseAdmin
+        .from("identity_verifications")
+        .select("user_id")
+        .eq("id", data.verification_id)
+        .maybeSingle();
+      const userId = (verif as { user_id?: string } | null)?.user_id;
+      if (userId) {
+        void sendIdentityEmail({
+          userId,
+          status: data.decision === "approve" ? "approved" : "refused",
+          refusalReason: data.reason,
+        }).catch(() => {});
+      }
+    } catch {
+      /* jamais bloquant */
+    }
     return { ok: true };
   });
 
