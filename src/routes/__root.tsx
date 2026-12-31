@@ -13,6 +13,7 @@ import { ArrowLeft } from "lucide-react";
 import appCss from "../styles.css?url";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { ConnectivityBoot } from "@/components/ConnectivityBoot";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { CartProvider } from "@/lib/cart";
 import { SplashScreen } from "@/components/motion/SplashScreen";
@@ -23,7 +24,7 @@ function NotFoundComponent() {
   return <AppNotFound />;
 }
 
-function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: string }) {
   return <AppErrorState error={error as Error} reset={reset} />;
 }
 
@@ -41,7 +42,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icon-512.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       {
         rel: "preconnect",
@@ -114,6 +115,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <CartProvider>
         <SplashScreen />
+        <ConnectivityBoot />
         <div className="flex min-h-screen flex-col">
           <Header />
           <main className="flex-1">
