@@ -103,7 +103,7 @@ export async function startActivationPayment(opts: {
   email?: string;
   name?: string;
   origin: string;
-}):
+}): Promise<
   | { ok: true; alreadyActive: true }
   | { ok: true; id: string; checkoutUrl: string | null }
   | { ok: false; error: string }
