@@ -61,7 +61,7 @@ export function SplashScreen({ onlyInstalled = false }: Props) {
             className="flex flex-col items-center gap-5"
           >
             <img
-              src="/icon-512.png"
+              src="/logo.png"
               alt="Logo ADS"
               decoding="async"
               className="h-24 w-24 rounded-3xl object-cover shadow-2xl ring-1 ring-white/10"

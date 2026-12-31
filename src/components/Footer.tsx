@@ -7,7 +7,7 @@ export function Footer() {
         <div className="md:col-span-2">
           <div className="flex items-center gap-2.5">
             <img
-              src="/icon-512.png"
+              src="/logo.png"
               alt="Logo ADS"
               className="h-10 w-10 rounded-md object-cover"
             />
