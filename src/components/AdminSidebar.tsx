@@ -1,9 +1,25 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  LayoutDashboard, Wallet, Users, CreditCard, ArrowUpFromLine, GraduationCap, Ticket,
-  Megaphone, KeyRound, Settings, ScrollText, ShieldCheck, Store, BadgeCheck, MessagesSquare,
-  X, Menu, type LucideIcon,
+  LayoutDashboard,
+  Wallet,
+  Users,
+  CreditCard,
+  ArrowUpFromLine,
+  GraduationCap,
+  Ticket,
+  Megaphone,
+  KeyRound,
+  Settings,
+  ScrollText,
+  ShieldCheck,
+  Store,
+  BadgeCheck,
+  MessagesSquare,
+  Mail,
+  X,
+  Menu,
+  type LucideIcon,
 } from "lucide-react";
 
 type Item = { to: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -36,6 +52,7 @@ const groups: Group[] = [
     title: "Contenu & marketing",
     items: [
       { to: "/admin/formations", label: "Formations", icon: GraduationCap },
+      { to: "/admin/emails", label: "Aperçus Emails", icon: Mail },
       { to: "/admin/promo", label: "Codes Promo", icon: Ticket },
       { to: "/admin/broadcast", label: "Annonces", icon: Megaphone },
       { to: "/admin/messages", label: "Diffusion", icon: MessagesSquare },
