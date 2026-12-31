@@ -112,6 +112,23 @@ export const submitMyShopForValidation = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { error } = await context.supabase.rpc("submit_my_shop_for_validation");
     if (error) throw new Error(error.message);
+    // Email « boutique soumise » au membre — meilleure effort, jamais bloquant.
+    try {
+      const { data: shop } = await context.supabase
+        .from("boutiques")
+        .select("id")
+        .eq("owner_id", context.userId)
+        .maybeSingle();
+      if (shop) {
+        const { sendShopStatusEmail } = await import("./member-emails.server");
+        void sendShopStatusEmail({
+          shopId: (shop as { id: string }).id,
+          status: "submitted",
+        }).catch(() => {});
+      }
+    } catch {
+      /* jamais bloquant */
+    }
     // Alerte externe (Telegram / email / WhatsApp admin) — meilleure effort
     try {
       const { sendAdminAlert } = await import("@/lib/admin-alerts.server");
@@ -151,5 +168,17 @@ export const decideShopValidation = createServerFn({ method: "POST" })
       _reason: data.reason ?? null,
     });
     if (error) throw new Error(error.message);
+    // Email « boutique approuvée / refusée » au propriétaire — meilleure effort.
+    try {
+      const { sendShopStatusEmail } = await import("./member-emails.server");
+      void sendShopStatusEmail({
+        shopId: data.shop_id,
+        status:
+          data.decision === "approve" || data.decision === "reinstate" ? "approved" : "refused",
+        refusalReason: data.reason,
+      }).catch(() => {});
+    } catch {
+      /* jamais bloquant */
+    }
     return { ok: true };
   });
