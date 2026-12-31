@@ -260,7 +260,7 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
             disabled={busy}
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{}{" "}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{" "}
             Télécharger
           </button>
         )}
