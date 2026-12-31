@@ -252,7 +252,8 @@ export const startSaspayWithdrawal = createServerFn({ method: "POST" })
       };
     }
     const withdrawal = created as { id?: string; fee?: number; net?: number } | null;
-    if (!withdrawal?.id) return { ok: false as const, status: "REJECTED", error: "Retrait non créé" };
+    if (!withdrawal?.id)
+      return { ok: false as const, status: "REJECTED", error: "Retrait non créé" };
     // Email « retrait demandé » au membre — meilleure effort, jamais bloquant.
     try {
       const { sendWithdrawalEmail } = await import("./member-emails.server");

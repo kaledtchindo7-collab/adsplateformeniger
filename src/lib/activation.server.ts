@@ -77,7 +77,8 @@ export function validateActivationVerification(j: any, expectedTxId: string) {
   const txId = String(s?.id ?? j?.id ?? "");
   if (txId !== expectedTxId) return { ok: false as const, reason: "REFERENCE_MISMATCH" };
   const amount = requestedAmountOf(j);
-  if (amount === null || Math.round(amount) !== ACTIVATION_AMOUNT) return { ok: false as const, reason: "AMOUNT_MISMATCH" };
+  if (amount === null || Math.round(amount) !== ACTIVATION_AMOUNT)
+    return { ok: false as const, reason: "AMOUNT_MISMATCH" };
   const currency = currencyOf(j);
   if (currency !== ACTIVATION_CURRENCY) return { ok: false as const, reason: "CURRENCY_MISMATCH" };
   return { ok: true as const };
@@ -102,7 +103,7 @@ export async function startActivationPayment(opts: {
   email?: string;
   name?: string;
   origin: string;
-}): Promise<
+}):
   | { ok: true; alreadyActive: true }
   | { ok: true; id: string; checkoutUrl: string | null }
   | { ok: false; error: string }
@@ -110,11 +111,16 @@ export async function startActivationPayment(opts: {
   const supabaseAdmin = await admin();
 
   // 1) Un membre déjà actif ne doit pas repayer.
-  const { data: profile } = await supabaseAdmin.from("profiles").select("status, full_name").eq("id", opts.userId).maybeSingle();
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("status, full_name")
+    .eq("id", opts.userId)
+    .maybeSingle();
   if ((profile as any)?.status === "active") return { ok: true, alreadyActive: true };
 
   // 2) Reprise d'une session toute récente (garde anti double-clic, < 5 min).
-  const { data: recent } = await supabaseAdmin.from("activation_payments")
+  const { data: recent } = await supabaseAdmin
+    .from("activation_payments")
     .select("*")
     .eq("user_id", opts.userId)
     .eq("status", "PENDING")
@@ -131,7 +137,8 @@ export async function startActivationPayment(opts: {
   const name = (opts.name || (profile as any)?.full_name || "Membre ADS").toString().trim();
   const [first, ...rest] = name.split(/\s+/);
   const email = opts.email || `membre.${opts.userId.slice(0, 8)}@ads-niger.com`;
-  const { data: row, error } = await supabaseAdmin.from("activation_payments")
+  const { data: row, error } = await supabaseAdmin
+    .from("activation_payments")
     .insert({
       user_id: opts.userId,
       amount: ACTIVATION_AMOUNT,
@@ -139,7 +146,8 @@ export async function startActivationPayment(opts: {
       status: "PENDING",
       raw: { expected: { amount: ACTIVATION_AMOUNT, currency: ACTIVATION_CURRENCY } },
     })
-    .select("id").single();
+    .select("id")
+    .single();
   if (error || !row) return { ok: false, error: "Impossible de créer le paiement d'activation" };
   const localId = (row as any).id as string;
 
@@ -162,13 +170,24 @@ export async function startActivationPayment(opts: {
       }),
     });
   } catch {
-    await supabaseAdmin.from("activation_payments").update({ status: "FAILED", updated_at: new Date().toISOString() }).eq("id", localId);
+    await supabaseAdmin
+      .from("activation_payments")
+      .update({ status: "FAILED", updated_at: new Date().toISOString() })
+      .eq("id", localId);
     return { ok: false, error: "SasPay est momentanément injoignable. Réessayez dans un instant." };
   }
 
   if (!r.ok) {
-    await supabaseAdmin.from("activation_payments")
-      .update({ status: "FAILED", updated_at: new Date().toISOString(), raw: { expected: { amount: ACTIVATION_AMOUNT, currency: ACTIVATION_CURRENCY }, initiation_status: r.status } })
+    await supabaseAdmin
+      .from("activation_payments")
+      .update({
+        status: "FAILED",
+        updated_at: new Date().toISOString(),
+        raw: {
+          expected: { amount: ACTIVATION_AMOUNT, currency: ACTIVATION_CURRENCY },
+          initiation_status: r.status,
+        },
+      })
       .eq("id", localId);
     return { ok: false, error: "Le paiement n'a pas pu être initialisé. Réessayez." };
   }
@@ -176,13 +195,17 @@ export async function startActivationPayment(opts: {
   const session = sessionOf(r.json);
   const providerCheckoutId = session?.id ? String(session.id) : null;
   const checkoutUrl = session?.checkout_url ? String(session.checkout_url) : null;
-  await supabaseAdmin.from("activation_payments")
+  await supabaseAdmin
+    .from("activation_payments")
     .update({
       provider_checkout_id: providerCheckoutId,
       checkout_url: checkoutUrl,
       status: statusOf(r.json) || "PENDING",
       updated_at: new Date().toISOString(),
-      raw: { expected: { amount: ACTIVATION_AMOUNT, currency: ACTIVATION_CURRENCY }, initiation: r.json },
+      raw: {
+        expected: { amount: ACTIVATION_AMOUNT, currency: ACTIVATION_CURRENCY },
+        initiation: r.json,
+      },
     })
     .eq("id", localId);
   return { ok: true, id: localId, checkoutUrl };
@@ -190,7 +213,10 @@ export async function startActivationPayment(opts: {
 
 async function markFailed(localId: string, providerStatus: string) {
   const supabaseAdmin = await admin();
-  await supabaseAdmin.rpc("fail_activation_payment", { _id: localId, _provider_status: providerStatus });
+  await supabaseAdmin.rpc("fail_activation_payment", {
+    _id: localId,
+    _provider_status: providerStatus,
+  });
 }
 
 /**
@@ -198,9 +224,15 @@ async function markFailed(localId: string, providerStatus: string) {
  * relit la session chez SasPay, puis la transaction elle-même
  * (GET /payments/{id}/verify/) et n'active qu'en cas de conformité exacte.
  */
-export async function reconcileActivationPayment(localId: string): Promise<{ status: string; reason?: string; checkoutUrl?: string | null }> {
+export async function reconcileActivationPayment(
+  localId: string,
+): Promise<{ status: string; reason?: string; checkoutUrl?: string | null }> {
   const supabaseAdmin = await admin();
-  const { data } = await supabaseAdmin.from("activation_payments").select("*").eq("id", localId).maybeSingle();
+  const { data } = await supabaseAdmin
+    .from("activation_payments")
+    .select("*")
+    .eq("id", localId)
+    .maybeSingle();
   const p = data as any as ActivationRow | null;
   if (!p) return { status: "NOT_FOUND" };
   if (p.activated_at) return { status: "SUCCESS" };
@@ -210,7 +242,10 @@ export async function reconcileActivationPayment(localId: string): Promise<{ sta
   let r: Awaited<ReturnType<SaspayFetch>>;
   try {
     const saspayFetch = await fetchSaspay();
-    r = await saspayFetch(`/checkout-sessions/${encodeURIComponent(p.provider_checkout_id)}/status/`, { method: "GET" });
+    r = await saspayFetch(
+      `/checkout-sessions/${encodeURIComponent(p.provider_checkout_id)}/status/`,
+      { method: "GET" },
+    );
   } catch {
     return { status: "PENDING", checkoutUrl: p.checkout_url };
   }
@@ -222,7 +257,10 @@ export async function reconcileActivationPayment(localId: string): Promise<{ sta
   const transactionId = session?.transaction_id ? String(session.transaction_id) : null;
 
   // Échec côté SasPay → écran « échoué » avec « Réessayer ».
-  if (FAILED_STATUSES.includes(sessionStatus) || (transactionId && FAILED_STATUSES.includes(txStatus))) {
+  if (
+    FAILED_STATUSES.includes(sessionStatus) ||
+    (transactionId && FAILED_STATUSES.includes(txStatus))
+  ) {
     const failed = FAILED_STATUSES.includes(txStatus) ? txStatus : sessionStatus;
     await markFailed(p.id, failed);
     return { status: failed };
@@ -230,13 +268,15 @@ export async function reconcileActivationPayment(localId: string): Promise<{ sta
 
   // Session payée : relecture OBLIGATOIRE de la transaction chez SasPay.
   if (sessionStatus === "PAID" && transactionId) {
-    await supabaseAdmin.from("activation_payments")
+    await supabaseAdmin
+      .from("activation_payments")
       .update({ provider_transaction_id: transactionId, updated_at: new Date().toISOString() })
       .eq("id", p.id);
-    const verification = await fetchSaspay().then((f) =>
-      f(`/payments/${encodeURIComponent(transactionId)}/verify/`, { method: "GET" }),
-    ).catch(() => null);
-    if (!verification || !verification.ok) return { status: "PENDING", checkoutUrl: p.checkout_url };
+    const verification = await fetchSaspay()
+      .then((f) => f(`/payments/${encodeURIComponent(transactionId)}/verify/`, { method: "GET" }))
+      .catch(() => null);
+    if (!verification || !verification.ok)
+      return { status: "PENDING", checkoutUrl: p.checkout_url };
 
     const check = validateActivationVerification(verification.json, transactionId);
     if (check.ok) {
@@ -245,6 +285,17 @@ export async function reconcileActivationPayment(localId: string): Promise<{ sta
         _provider_tx: verification.json ?? null,
       });
       if (error) return { status: "CREDIT_ERROR" };
+      // Email « compte activé — carte virtuelle ADS » — meilleure effort.
+      try {
+        const { sendActivationEmail } = await import("./member-emails.server");
+        void sendActivationEmail({
+          userId: p.user_id,
+          amount: Number(p.amount) || 2000,
+          reference: transactionId,
+        }).catch(() => {});
+      } catch {
+        /* jamais bloquant */
+      }
       return { status: "SUCCESS" };
     }
     await markFailed(p.id, "VERIFICATION_FAILED");
@@ -259,9 +310,12 @@ export async function reconcileActivationPayment(localId: string): Promise<{ sta
  * (webhook). Les webhooks SasPay ne transportent pas les métadonnées :
  * on rapproche par l'identifiant de transaction annoncé par la session.
  */
-export async function reconcileActivationByTransaction(providerTxId: string): Promise<{ status: string }> {
+export async function reconcileActivationByTransaction(
+  providerTxId: string,
+): Promise<{ status: string }> {
   const supabaseAdmin = await admin();
-  const { data: direct } = await supabaseAdmin.from("activation_payments")
+  const { data: direct } = await supabaseAdmin
+    .from("activation_payments")
     .select("id, activated_at")
     .eq("provider_transaction_id", providerTxId)
     .maybeSingle();
@@ -271,7 +325,8 @@ export async function reconcileActivationByTransaction(providerTxId: string): Pr
   }
 
   // Sessions d'activation en attente (recentes d'abord, volume borné).
-  const { data: pending } = await supabaseAdmin.from("activation_payments")
+  const { data: pending } = await supabaseAdmin
+    .from("activation_payments")
     .select("id, provider_checkout_id")
     .eq("status", "PENDING")
     .not("provider_checkout_id", "is", null)
@@ -284,7 +339,10 @@ export async function reconcileActivationByTransaction(providerTxId: string): Pr
   for (const row of (pending ?? []) as any[]) {
     let r: Awaited<ReturnType<SaspayFetch>>;
     try {
-      r = await saspayFetch(`/checkout-sessions/${encodeURIComponent(String(row.provider_checkout_id))}/status/`, { method: "GET" });
+      r = await saspayFetch(
+        `/checkout-sessions/${encodeURIComponent(String(row.provider_checkout_id))}/status/`,
+        { method: "GET" },
+      );
     } catch {
       continue;
     }
@@ -297,15 +355,20 @@ export async function reconcileActivationByTransaction(providerTxId: string): Pr
 }
 
 /** Webhook transaction.failed : marque l'échec pour l'écran « Réessayer ». */
-export async function failActivationByTransaction(providerTxId: string): Promise<{ status: string }> {
+export async function failActivationByTransaction(
+  providerTxId: string,
+): Promise<{ status: string }> {
   const supabaseAdmin = await admin();
   const found = await reconcileActivationByTransaction(providerTxId).then((r) => r.status);
   if (found === "NOT_FOUND") return { status: "NOT_FOUND" };
   if (found === "SUCCESS") return { status: "SUCCESS" };
   // reconcile a déjà marqué l'échec (statut SasPay lu) ; on force FAILED si besoin.
   if (found === "PENDING") {
-    const { data: row } = await supabaseAdmin.from("activation_payments")
-      .select("id").eq("provider_transaction_id", providerTxId).maybeSingle();
+    const { data: row } = await supabaseAdmin
+      .from("activation_payments")
+      .select("id")
+      .eq("provider_transaction_id", providerTxId)
+      .maybeSingle();
     if (row) await markFailed((row as any).id, "FAILED");
   }
   return { status: found };
