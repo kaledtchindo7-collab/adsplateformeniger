@@ -2,15 +2,37 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  Eye, EyeOff, X, RefreshCw, Check, Clock, TrendingUp, GraduationCap, Store,
-  BadgeCheck, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ScanLine, Download,
-  ArrowRight, HelpCircle, Camera, Loader2, Copy, CheckCheck,
+  Eye,
+  EyeOff,
+  X,
+  RefreshCw,
+  Check,
+  Clock,
+  TrendingUp,
+  GraduationCap,
+  Store,
+  BadgeCheck,
+  ArrowDownLeft,
+  ArrowUpRight,
+  ArrowLeftRight,
+  ScanLine,
+  Download,
+  ArrowRight,
+  HelpCircle,
+  Camera,
+  Loader2,
+  Copy,
+  CheckCheck,
+  MessageCircle,
+  PenTool,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { BroadcastBanner } from "@/components/BroadcastBanner";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { QrScanner } from "@/components/QrScanner";
+import { useUnreadMessages } from "@/hooks/use-unread-messages";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
@@ -72,6 +94,7 @@ function greeting(): string {
 function Dashboard() {
   const { user, status, loading } = useAuth();
   const navigate = useNavigate();
+  const { unread } = useUnreadMessages();
   const [data, setData] = useState<DashData | null>(null);
   const [ops, setOps] = useState<Operation[]>([]);
   // Solde masqué PAR DÉFAUT (confidentialité sur mobile en public)
@@ -89,16 +112,50 @@ function Dashboard() {
   const load = useCallback(async () => {
     if (!user) return;
     setRefreshing(true);
-    const [{ data: w }, { data: prof }, { data: stats }, { count: validated }, { count: pending }, { data: badgeRow }, { data: tx }] = await Promise.all([
+    const [
+      { data: w },
+      { data: prof },
+      { data: stats },
+      { count: validated },
+      { count: pending },
+      { data: badgeRow },
+      { data: tx },
+    ] = await Promise.all([
       supabase.from("wallets").select("balance,total_earned").eq("user_id", user.id).maybeSingle(),
-      supabase.from("profiles").select("full_name,referral_code,member_number,avatar_url").eq("id", user.id).maybeSingle(),
-      supabase.from("user_stats").select("active_referrals,total_sales,level").eq("user_id", user.id).maybeSingle(),
-      supabase.from("payment_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "approved"),
-      supabase.from("payment_requests").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "pending"),
+      supabase
+        .from("profiles")
+        .select("full_name,referral_code,member_number,avatar_url")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("user_stats")
+        .select("active_referrals,total_sales,level")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("payment_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("status", "approved"),
+      supabase
+        .from("payment_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("status", "pending"),
       supabase.from("profiles").select("badge_verified").eq("id", user.id).maybeSingle(),
-      supabase.from("wallet_transactions").select("type,amount,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(3),
+      supabase
+        .from("wallet_transactions")
+        .select("type,amount,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(3),
     ]);
-    const p = prof as { full_name?: string; referral_code?: string; member_number?: number; avatar_url?: string | null } | null;
+    const p = prof as {
+      full_name?: string;
+      referral_code?: string;
+      member_number?: number;
+      avatar_url?: string | null;
+    } | null;
     const s = stats as { active_referrals?: number; total_sales?: number; level?: string } | null;
     setData({
       balance: Number(w?.balance ?? 0),
@@ -128,11 +185,15 @@ function Dashboard() {
     if (!user) return;
     const ch = supabase
       .channel(`wallet-${user.id}`)
-      .on("postgres_changes",
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "wallets", filter: `user_id=eq.${user.id}` },
-        () => load())
+        () => load(),
+      )
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, [status, loading, navigate, load, user]);
 
   function toggleMask() {
@@ -145,7 +206,9 @@ function Dashboard() {
   async function changePhoto(file: File | null) {
     if (!file || !user || uploadingPhoto) return;
     if (file.type !== "image/jpeg" && file.type !== "image/png") {
-      return import("sonner").then(({ toast }) => toast.error("Photo de profil : JPG ou PNG uniquement"));
+      return import("sonner").then(({ toast }) =>
+        toast.error("Photo de profil : JPG ou PNG uniquement"),
+      );
     }
     if (file.size > PHOTO_MAX) {
       return import("sonner").then(({ toast }) => toast.error("Photo trop lourde : 2 Mo maximum"));
@@ -192,7 +255,8 @@ function Dashboard() {
   async function shareIdentifier() {
     if (!data) return;
     const id = `ADS-${String(data.member_number ?? 0).padStart(5, "0")}`;
-    const link = typeof window !== "undefined" ? `${window.location.origin}/transfert?to=${id}` : id;
+    const link =
+      typeof window !== "undefined" ? `${window.location.origin}/transfert?to=${id}` : id;
     const text = `Mon identifiant ADS pour me transférer de l'argent : ${id} — ${link}`;
     try {
       if (navigator.share) {
@@ -220,7 +284,9 @@ function Dashboard() {
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           <div className="h-24 animate-pulse rounded-2xl bg-muted" />
         </div>
-        <p className="pt-2 text-center text-xs text-muted-foreground">Chargement de votre tableau de bord…</p>
+        <p className="pt-2 text-center text-xs text-muted-foreground">
+          Chargement de votre tableau de bord…
+        </p>
       </div>
     );
   }
@@ -242,6 +308,19 @@ function Dashboard() {
             </b>
             <div className="flex items-center gap-2">
               <Link
+                to="/messages"
+                aria-label={unread > 0 ? `Messages, ${unread} non lus` : "Messages ADS"}
+                title="Messagerie interne ADS"
+                className="relative grid h-12 w-12 place-items-center rounded-[14px] bg-[#1C2947] text-white transition hover:bg-[#253354] active:scale-95"
+              >
+                <MessageCircle className="h-6 w-6" />
+                {unread > 0 && (
+                  <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#FF6B35] px-1 text-[10px] font-bold text-white">
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                )}
+              </Link>
+              <Link
                 to="/assistant"
                 aria-label="Aide et assistance"
                 title="Aide et assistance"
@@ -260,14 +339,22 @@ function Dashboard() {
               className="relative block h-14 w-14 shrink-0 cursor-pointer"
             >
               {data.avatar_url ? (
-                <img src={data.avatar_url} alt="Ma photo de profil" className="h-14 w-14 rounded-full object-cover ring-2 ring-[#2A395C]" />
+                <img
+                  src={data.avatar_url}
+                  alt="Ma photo de profil"
+                  className="h-14 w-14 rounded-full object-cover ring-2 ring-[#2A395C]"
+                />
               ) : (
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-[#2A395C] text-lg font-extrabold text-white">
                   {initials}
                 </span>
               )}
               <span className="absolute bottom-0 right-0 grid h-5 w-5 place-items-center rounded-full bg-[#FF6B35] text-white">
-                {uploadingPhoto ? <Loader2 className="h-3 w-3 animate-spin" /> : <Camera className="h-3 w-3" />}
+                {uploadingPhoto ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Camera className="h-3 w-3" />
+                )}
               </span>
               <input
                 ref={fileRef}
@@ -328,13 +415,37 @@ function Dashboard() {
         </section>
 
         {/* Actions du wallet + identifiant ADS */}
-        <section aria-label="Actions du portefeuille" className="space-y-4 rounded-[24px] border border-border bg-card p-4">
+        <section
+          aria-label="Actions du portefeuille"
+          className="space-y-4 rounded-[24px] border border-border bg-card p-4"
+        >
           <div className="grid grid-cols-5 gap-2">
-            <WalletAction label="Déposer" to="/depot" accent icon={<ArrowDownLeft className="h-6 w-6" />} />
-            <WalletAction label="Retirer" to="/retrait" icon={<ArrowUpRight className="h-6 w-6" />} />
-            <WalletAction label="Transférer" to="/transfert" icon={<ArrowLeftRight className="h-6 w-6" />} />
-            <WalletAction label="Scanner" onClick={() => setShowScanner(true)} icon={<ScanLine className="h-6 w-6" />} />
-            <WalletAction label="Recevoir" onClick={() => setShowReceive(true)} icon={<Download className="h-6 w-6" />} />
+            <WalletAction
+              label="Déposer"
+              to="/depot"
+              accent
+              icon={<ArrowDownLeft className="h-6 w-6" />}
+            />
+            <WalletAction
+              label="Retirer"
+              to="/retrait"
+              icon={<ArrowUpRight className="h-6 w-6" />}
+            />
+            <WalletAction
+              label="Transférer"
+              to="/transfert"
+              icon={<ArrowLeftRight className="h-6 w-6" />}
+            />
+            <WalletAction
+              label="Scanner"
+              onClick={() => setShowScanner(true)}
+              icon={<ScanLine className="h-6 w-6" />}
+            />
+            <WalletAction
+              label="Recevoir"
+              onClick={() => setShowReceive(true)}
+              icon={<Download className="h-6 w-6" />}
+            />
           </div>
 
           <div className="flex items-center justify-between rounded-2xl bg-muted px-3.5 py-3">
@@ -381,28 +492,64 @@ function Dashboard() {
         <section aria-label="Pôles ADS">
           <div className="mb-2 flex items-center justify-between px-1">
             <h2 className="text-base font-extrabold text-foreground">Vos pôles</h2>
-            <Link to="/services" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+            <Link
+              to="/services"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
               Tout voir <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="flex gap-3">
-            <PoleCard to="/ma-boutique" icon={<Store className="h-6 w-6" />} label="Boutique" desc="Vendre et acheter" />
-            <PoleCard to="/formations" icon={<GraduationCap className="h-6 w-6" />} label="Formations" desc="Apprendre" />
+          <div className="grid grid-cols-2 gap-3">
+            <PoleCard
+              to="/ma-boutique"
+              icon={<Store className="h-6 w-6" />}
+              label="Boutique"
+              desc="Vendre et acheter"
+            />
+            <PoleCard
+              to="/formations"
+              icon={<GraduationCap className="h-6 w-6" />}
+              label="Formations"
+              desc="Apprendre"
+            />
+            {/* Accès directs : portefeuille et espace créateurs sans passer par /services */}
+            <PoleCard
+              to="/wallet"
+              icon={<Wallet className="h-6 w-6" />}
+              label="Portefeuille"
+              desc="Solde et historique"
+            />
+            <PoleCard
+              to="/createurs"
+              icon={<PenTool className="h-6 w-6" />}
+              label="Créateurs"
+              desc="Publier une formation"
+            />
           </div>
         </section>
 
         <BroadcastBanner />
 
         {/* Dernières opérations */}
-        <section aria-label="Dernières opérations" className="rounded-[24px] border border-border bg-card p-4">
+        <section
+          aria-label="Dernières opérations"
+          className="rounded-[24px] border border-border bg-card p-4"
+        >
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Dernières opérations</h2>
-            <Link to="/suivi" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Dernières opérations
+            </h2>
+            <Link
+              to="/suivi"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
               Historique complet <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {ops.length === 0 ? (
-            <p className="py-3 text-center text-xs text-muted-foreground">Aucune opération pour le moment.</p>
+            <p className="py-3 text-center text-xs text-muted-foreground">
+              Aucune opération pour le moment.
+            </p>
           ) : (
             <ul className="divide-y divide-border/60">
               {ops.map((op, i) => (
@@ -412,11 +559,19 @@ function Dashboard() {
                       {OPERATION_LABELS[op.type?.toLowerCase()] ?? op.type}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
-                      {new Date(op.created_at).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      {new Date(op.created_at).toLocaleString("fr-FR", {
+                        day: "2-digit",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </div>
                   </div>
-                  <div className={`shrink-0 text-sm font-bold tabular-nums ${Number(op.amount) >= 0 ? "text-success" : "text-destructive"}`}>
-                    {Number(op.amount) >= 0 ? "+" : ""}{Number(op.amount).toLocaleString("fr-FR")}
+                  <div
+                    className={`shrink-0 text-sm font-bold tabular-nums ${Number(op.amount) >= 0 ? "text-success" : "text-destructive"}`}
+                  >
+                    {Number(op.amount) >= 0 ? "+" : ""}
+                    {Number(op.amount).toLocaleString("fr-FR")}
                   </div>
                 </li>
               ))}
@@ -449,7 +604,11 @@ function Dashboard() {
               Montrez ce code au membre qui vous envoie des FCFA.
             </p>
             <div className="mx-auto mt-4 grid w-fit place-items-center rounded-xl bg-white p-3">
-              <QRCodeSVG value={`${typeof window !== "undefined" ? window.location.origin : ""}/transfert?to=${memberId}`} size={190} level="H" />
+              <QRCodeSVG
+                value={`${typeof window !== "undefined" ? window.location.origin : ""}/transfert?to=${memberId}`}
+                size={190}
+                level="H"
+              />
             </div>
             <div className="mt-3 font-mono text-lg font-bold text-foreground">{memberId}</div>
             <button
@@ -470,10 +629,7 @@ function Dashboard() {
 
       {/* Scanner : vise un QR de membre ADS */}
       {showScanner && (
-        <QrScanner
-          onClose={() => setShowScanner(false)}
-          onResult={(v) => onScan(v)}
-        />
+        <QrScanner onClose={() => setShowScanner(false)} onResult={(v) => onScan(v)} />
       )}
     </div>
   );
@@ -504,7 +660,9 @@ function WalletAction({
       >
         {icon}
       </span>
-      <span className="whitespace-nowrap text-[12px] font-semibold leading-none text-foreground">{label}</span>
+      <span className="whitespace-nowrap text-[12px] font-semibold leading-none text-foreground">
+        {label}
+      </span>
     </>
   );
   return to ? (
@@ -518,13 +676,25 @@ function WalletAction({
   );
 }
 
-function PoleCard({ to, icon, label, desc }: { to: string; icon: React.ReactNode; label: string; desc: string }) {
+function PoleCard({
+  to,
+  icon,
+  label,
+  desc,
+}: {
+  to: string;
+  icon: React.ReactNode;
+  label: string;
+  desc: string;
+}) {
   return (
     <Link
       to={to}
       className="flex flex-1 flex-col items-start gap-2 rounded-[24px] border border-border bg-card p-4 text-left transition hover:border-primary/60 active:scale-95"
     >
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 text-primary">{icon}</span>
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/15 text-primary">
+        {icon}
+      </span>
       <span className="text-base font-bold text-foreground">{label}</span>
       <span className="text-[13px] text-muted-foreground">{desc}</span>
     </Link>
