@@ -2,8 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CheckCircle2, ExternalLink, Loader2, MessageCircle, PauseCircle, Search, Store } from "lucide-react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  MessageCircle,
+  PauseCircle,
+  Search,
+  Store,
+} from "lucide-react";
 import { BackArrow } from "@/components/BackArrow";
+import { ReasonDialog } from "@/components/ReasonDialog";
 
 export const Route = createFileRoute("/_authenticated/admin/validations")({
   component: ValidationsPage,
@@ -70,7 +79,10 @@ function ValidationsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6">
-        <div className="flex items-center gap-1"><BackArrow fallback="/admin" /><h1 className="font-display text-2xl font-extrabold">Validations</h1></div>
+        <div className="flex items-center gap-1">
+          <BackArrow fallback="/admin" />
+          <h1 className="font-display text-2xl font-extrabold">Validations</h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           Approuvez ou refusez les inscriptions et les boutiques des vendeurs.
         </p>
@@ -102,10 +114,13 @@ function ValidationsPage() {
 
 function AccountsPanel() {
   const [tab, setTab] = useState<AccountStatus>("pending");
+  const [rejectTarget, setRejectTarget] = useState<AccountRow | null>(null);
   const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [modal, setModal] = useState<{ link: string; name: string; phone: string | null } | null>(null);
+  const [modal, setModal] = useState<{ link: string; name: string; phone: string | null } | null>(
+    null,
+  );
 
   const load = useCallback(async () => {
     setRows(null);
@@ -148,21 +163,18 @@ function AccountsPanel() {
     load();
   }
 
-  async function reject(row: AccountRow) {
-    const reason = prompt("Motif du refus :");
-    if (!reason || reason.trim().length < 3) {
-      if (reason !== null) toast.error("Motif obligatoire (3 caractères minimum)");
-      return;
-    }
+  async function reject(row: AccountRow, reason: string) {
+    // Le motif vient de la modale intégrée (ReasonDialog) : déjà trimmé.
     setBusy(row.id);
     const { error } = await supabase.rpc("decide_account_validation", {
       _user_id: row.id,
       _approve: false,
-      _reason: reason.trim(),
+      _reason: reason,
     });
     setBusy(null);
     if (error) return toast.error("Échec du refus : " + error.message);
     toast.success("Compte refusé");
+    setRejectTarget(null);
     load();
   }
 
@@ -190,7 +202,9 @@ function AccountsPanel() {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              tab === t.key ? "bg-hero text-primary-foreground shadow" : "border border-border text-foreground/80 hover:bg-accent"
+              tab === t.key
+                ? "bg-hero text-primary-foreground shadow"
+                : "border border-border text-foreground/80 hover:bg-accent"
             }`}
           >
             {t.label}
@@ -243,7 +257,9 @@ function AccountsPanel() {
                     Inscrit le {new Date(r.created_at).toLocaleDateString("fr-FR")}
                   </div>
                   {r.rejection_reason && (
-                    <div className="text-xs text-destructive mt-1">Motif : {r.rejection_reason}</div>
+                    <div className="text-xs text-destructive mt-1">
+                      Motif : {r.rejection_reason}
+                    </div>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -254,7 +270,8 @@ function AccountsPanel() {
                       rel="noreferrer"
                       className="inline-flex h-9 items-center gap-1.5 rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
                     >
-                      <MessageCircle className="h-3.5 w-3.5" />WhatsApp
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      WhatsApp
                     </a>
                   ) : (
                     <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-xs text-muted-foreground">
@@ -268,11 +285,12 @@ function AccountsPanel() {
                         onClick={() => approve(r)}
                         className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
                       >
-                        {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Approuver
+                        {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}{" "}
+                        Approuver
                       </button>
                       <button
                         disabled={busy === r.id}
-                        onClick={() => reject(r)}
+                        onClick={() => setRejectTarget(r)}
                         className="h-9 rounded-md border border-destructive px-3 text-xs font-semibold text-destructive disabled:opacity-50"
                       >
                         Rejeter
@@ -304,7 +322,10 @@ function AccountsPanel() {
               >
                 Copier
               </button>
-              {waLink(modal.phone, `Bonjour ${modal.name}, votre compte ADS est validé.\nVoici votre lien d'accès (valable 24h) : ${modal.link}`) && (
+              {waLink(
+                modal.phone,
+                `Bonjour ${modal.name}, votre compte ADS est validé.\nVoici votre lien d'accès (valable 24h) : ${modal.link}`,
+              ) && (
                 <a
                   href={
                     waLink(
@@ -316,7 +337,8 @@ function AccountsPanel() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />Envoyer par WhatsApp
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Envoyer par WhatsApp
                 </a>
               )}
               <button
@@ -329,6 +351,19 @@ function AccountsPanel() {
           </div>
         </div>
       )}
+
+      {/* Modale de refus intégrée (remplace prompt()) */}
+      {rejectTarget && (
+        <ReasonDialog
+          key={rejectTarget.id}
+          open
+          title="Rejeter ce compte ?"
+          description={`${rejectTarget.full_name ?? "Membre"} recevra le motif du refus.`}
+          busy={busy === rejectTarget.id}
+          onConfirm={(reason) => void reject(rejectTarget, reason)}
+          onClose={() => setRejectTarget(null)}
+        />
+      )}
     </div>
   );
 }
@@ -337,7 +372,10 @@ function ShopsPanel() {
   const [tab, setTab] = useState<ShopStatus>("pending");
   const [rows, setRows] = useState<ShopRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [reasonModal, setReasonModal] = useState<{ shop: ShopRow; decision: "reject" | "suspend" } | null>(null);
+  const [reasonModal, setReasonModal] = useState<{
+    shop: ShopRow;
+    decision: "reject" | "suspend";
+  } | null>(null);
   const [reason, setReason] = useState("");
 
   const load = useCallback(async () => {
@@ -362,7 +400,11 @@ function ShopsPanel() {
   }, [load]);
 
   async function decide(shop: ShopRow, decision: Decision, reason?: string) {
-    if (decision !== "approve" && decision !== "reinstate" && (!reason || reason.trim().length < 3)) {
+    if (
+      decision !== "approve" &&
+      decision !== "reinstate" &&
+      (!reason || reason.trim().length < 3)
+    ) {
       toast.error("Motif obligatoire (3 caractères minimum)");
       return;
     }
@@ -375,10 +417,13 @@ function ShopsPanel() {
     setBusy(null);
     if (error) return toast.error("Échec de la décision : " + error.message);
     toast.success(
-      decision === "approve" ? "Boutique approuvée" :
-      decision === "reject" ? "Boutique refusée" :
-      decision === "suspend" ? "Boutique suspendue" :
-      "Boutique réactivée pour revalidation",
+      decision === "approve"
+        ? "Boutique approuvée"
+        : decision === "reject"
+          ? "Boutique refusée"
+          : decision === "suspend"
+            ? "Boutique suspendue"
+            : "Boutique réactivée pour revalidation",
     );
     load();
   }
@@ -391,7 +436,9 @@ function ShopsPanel() {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              tab === t.key ? "bg-hero text-primary-foreground shadow" : "border border-border text-foreground/80 hover:bg-accent"
+              tab === t.key
+                ? "bg-hero text-primary-foreground shadow"
+                : "border border-border text-foreground/80 hover:bg-accent"
             }`}
           >
             {t.label}
@@ -420,7 +467,11 @@ function ShopsPanel() {
               >
                 <div className="flex min-w-0 items-center gap-3">
                   {r.logo_url ? (
-                    <img src={r.logo_url} alt="" className="h-12 w-12 shrink-0 rounded-full border border-border object-cover" />
+                    <img
+                      src={r.logo_url}
+                      alt=""
+                      className="h-12 w-12 shrink-0 rounded-full border border-border object-cover"
+                    />
                   ) : (
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary">
                       <Store className="h-5 w-5 text-success" />
@@ -429,10 +480,15 @@ function ShopsPanel() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold truncate">{r.name}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badge.className}`}>{badge.label}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badge.className}`}
+                      >
+                        {badge.label}
+                      </span>
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
-                      {[r.city, r.category].filter(Boolean).join(" · ") || "Sans ville"} · /boutique/{r.slug}
+                      {[r.city, r.category].filter(Boolean).join(" · ") || "Sans ville"} ·
+                      /boutique/{r.slug}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {r.submitted_at
@@ -440,7 +496,9 @@ function ShopsPanel() {
                         : `Créée le ${new Date(r.created_at).toLocaleDateString("fr-FR")}`}
                     </div>
                     {r.rejection_reason && (
-                      <div className="text-xs text-destructive mt-1">Motif : {r.rejection_reason}</div>
+                      <div className="text-xs text-destructive mt-1">
+                        Motif : {r.rejection_reason}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -451,7 +509,8 @@ function ShopsPanel() {
                     rel="noreferrer"
                     className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-semibold text-foreground/80 hover:bg-accent"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />Voir
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Voir
                   </a>
                   {(tab === "pending" || tab === "rejected") && (
                     <button
@@ -459,13 +518,17 @@ function ShopsPanel() {
                       onClick={() => decide(r, "approve")}
                       className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
                     >
-                      {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Approuver
+                      {busy === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}{" "}
+                      Approuver
                     </button>
                   )}
                   {tab === "pending" && (
                     <button
                       disabled={busy === r.id}
-                      onClick={() => { setReason(""); setReasonModal({ shop: r, decision: "reject" }); }}
+                      onClick={() => {
+                        setReason("");
+                        setReasonModal({ shop: r, decision: "reject" });
+                      }}
                       className="h-9 rounded-md border border-destructive px-3 text-xs font-semibold text-destructive disabled:opacity-50"
                     >
                       Refuser
@@ -474,7 +537,10 @@ function ShopsPanel() {
                   {tab === "approved" && (
                     <button
                       disabled={busy === r.id}
-                      onClick={() => { setReason(""); setReasonModal({ shop: r, decision: "suspend" }); }}
+                      onClick={() => {
+                        setReason("");
+                        setReasonModal({ shop: r, decision: "suspend" });
+                      }}
                       className="h-9 rounded-md border border-yellow-600 px-3 text-xs font-semibold text-yellow-500 disabled:opacity-50"
                     >
                       Suspendre
@@ -500,7 +566,11 @@ function ShopsPanel() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 space-y-4">
             <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-              {reasonModal.decision === "reject" ? <CheckCircle2 className="h-5 w-5 text-destructive" /> : <PauseCircle className="h-5 w-5 text-yellow-500" />}
+              {reasonModal.decision === "reject" ? (
+                <CheckCircle2 className="h-5 w-5 text-destructive" />
+              ) : (
+                <PauseCircle className="h-5 w-5 text-yellow-500" />
+              )}
               {reasonModal.decision === "reject" ? "Refuser la boutique" : "Suspendre la boutique"}
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -511,7 +581,11 @@ function ShopsPanel() {
               onChange={(e) => setReason(e.target.value)}
               maxLength={600}
               rows={4}
-              placeholder={reasonModal.decision === "reject" ? "Exemple : description trompeuse, photos non conformes…" : "Exemple : plaintes clients en cours…"}
+              placeholder={
+                reasonModal.decision === "reject"
+                  ? "Exemple : description trompeuse, photos non conformes…"
+                  : "Exemple : plaintes clients en cours…"
+              }
               className="w-full rounded-lg border border-input bg-background p-3 text-sm outline-none focus:border-primary"
             />
             <div className="flex justify-end gap-2">
