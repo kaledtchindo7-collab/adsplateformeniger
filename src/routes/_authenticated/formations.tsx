@@ -59,11 +59,17 @@ function FormationsPage() {
     const [f, o] = await Promise.all([
       supabase
         .from("formations_publiques")
-        .select("id,titre,description,cover_url,prix,prix_promo,countdown_end,niveau,gratuite,creator_id")
+        .select(
+          "id,titre,description,cover_url,prix,prix_promo,countdown_end,niveau,gratuite,creator_id",
+        )
         .eq("statut", "active")
         .order("created_at", { ascending: false }),
       // Tolerant: the table only exists after the migration
-      supabase.from("formation_orders").select("formation_id").eq("user_id", user.id).eq("status", "paid"),
+      supabase
+        .from("formation_orders")
+        .select("formation_id")
+        .eq("user_id", user.id)
+        .eq("status", "paid"),
     ]);
     setRows((f.data ?? []) as Formation[]);
     if (!o.error && o.data) {
@@ -82,7 +88,8 @@ function FormationsPage() {
       const { error } = await supabase.rpc("buy_formation", { _formation_id: f.id });
       if (error) {
         // RPC absente de la base (PGRST202) : message clair au lieu du texte brut PostgREST.
-        const rpcAbsente = error.code === "PGRST202" || /Could not find the function/i.test(error.message);
+        const rpcAbsente =
+          error.code === "PGRST202" || /Could not find the function/i.test(error.message);
         throw new Error(
           rpcAbsente
             ? "Achat momentanément indisponible (mise à jour de la plateforme en cours). Réessayez plus tard."
@@ -93,7 +100,9 @@ function FormationsPage() {
       const price = f.prix_promo ?? f.prix;
       // Notification Telegram de la commande — meilleure effort, jamais bloquante
       if (price > 0) {
-        void notifyOrder({ data: { formation_id: f.id, titre: f.titre, prix: Number(price) } }).catch(() => {});
+        void notifyOrder({
+          data: { formation_id: f.id, titre: f.titre, prix: Number(price) },
+        }).catch(() => {});
       }
       navigate({ to: "/cours/$id", params: { id: f.id } });
       void price;
@@ -106,7 +115,18 @@ function FormationsPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24 text-foreground">
-      <PageHeader title="Formations" />
+      <PageHeader
+        title="Formations"
+        action={
+          <Link
+            to="/createurs"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-95"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Espace créateur
+          </Link>
+        }
+      />
 
       <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
         {rows === null ? (
@@ -114,79 +134,114 @@ function FormationsPage() {
         ) : rows.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card p-8 text-center">
             <Sparkles className="mx-auto mb-2 h-8 w-8 text-primary" />
-            <div className="font-bold text-foreground">Bientôt disponible</div>
+            <div className="font-bold text-foreground">Aucune formation publiée pour le moment</div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Les premières formations arrivent très prochainement. Restez connecté !
+              Les créateurs ADS conservent 80 % de chaque vente. Publiez la première formation et
+              vendez dans toute l'Afrique de l'Ouest.
             </p>
-            <Link to="/createurs" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
+            <Link
+              to="/createurs"
+              className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
               Je suis créateur — publier une formation
             </Link>
           </div>
         ) : (
-          rows.map((f) => {
-            const promo = f.prix_promo != null && f.prix_promo < f.prix;
-            const price = f.prix_promo ?? f.prix;
-            const isFree = f.gratuite === true || price <= 0;
-            const hasAccess = isFree || owned.has(f.id) || f.creator_id === user?.id;
-            return (
-              <article
-                key={f.id}
-                className="overflow-hidden rounded-2xl border border-border bg-card transition hover:border-primary/50"
-              >
-                {f.cover_url && <img src={f.cover_url} alt="" className="h-32 w-full object-cover" loading="lazy" />}
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="truncate font-bold text-foreground">{f.titre}</div>
-                      <div className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-                        {f.niveau ?? "Tous niveaux"}
+          <>
+            {/* Rappel discret : l'espace créateur reste accessible même quand des formations existent */}
+            <Link
+              to="/createurs"
+              className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm transition hover:border-primary/60"
+            >
+              <span className="font-semibold text-foreground">
+                Vous êtes créateur ? Publiez une formation
+              </span>
+              <span className="text-xs font-bold text-primary">Ouvrir l'espace</span>
+            </Link>
+            {rows.map((f) => {
+              const promo = f.prix_promo != null && f.prix_promo < f.prix;
+              const price = f.prix_promo ?? f.prix;
+              const isFree = f.gratuite === true || price <= 0;
+              const hasAccess = isFree || owned.has(f.id) || f.creator_id === user?.id;
+              return (
+                <article
+                  key={f.id}
+                  className="overflow-hidden rounded-2xl border border-border bg-card transition hover:border-primary/50"
+                >
+                  {f.cover_url && (
+                    <img
+                      src={f.cover_url}
+                      alt=""
+                      className="h-32 w-full object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="truncate font-bold text-foreground">{f.titre}</div>
+                        <div className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                          {f.niveau ?? "Tous niveaux"}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        {isFree ? (
+                          <span className="rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-bold text-success">
+                            Gratuite
+                          </span>
+                        ) : promo ? (
+                          <>
+                            <div className="text-xs tabular-nums text-muted-foreground line-through">
+                              {fmtFcfa(f.prix)}
+                            </div>
+                            <div className="font-black tabular-nums text-primary">
+                              {fmtFcfa(price)}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="font-black tabular-nums text-primary">
+                            {fmtFcfa(price)}
+                          </div>
+                        )}
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      {isFree ? (
-                        <span className="rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-bold text-success">Gratuite</span>
-                      ) : promo ? (
-                        <>
-                          <div className="text-xs tabular-nums text-muted-foreground line-through">{fmtFcfa(f.prix)}</div>
-                          <div className="font-black tabular-nums text-primary">{fmtFcfa(price)}</div>
-                        </>
+                    {f.description && (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                        {f.description}
+                      </p>
+                    )}
+                    {f.countdown_end && (
+                      <div className="mt-3">
+                        <Countdown end={f.countdown_end} />
+                      </div>
+                    )}
+
+                    <div className="mt-3">
+                      {hasAccess ? (
+                        <Link
+                          to="/cours/$id"
+                          params={{ id: f.id }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                        >
+                          <PlayCircle className="h-4 w-4" />
+                          {owned.has(f.id) ? "Reprendre la formation" : "Commencer"}
+                        </Link>
                       ) : (
-                        <div className="font-black tabular-nums text-primary">{fmtFcfa(price)}</div>
+                        <SubmitButton
+                          busy={busyId === f.id}
+                          onClick={() => void buy(f)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                        >
+                          <Lock className="h-4 w-4" />
+                          Débloquer pour {fmtFcfa(price)}
+                        </SubmitButton>
                       )}
                     </div>
                   </div>
-                  {f.description && (
-                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{f.description}</p>
-                  )}
-                  {f.countdown_end && (
-                    <div className="mt-3"><Countdown end={f.countdown_end} /></div>
-                  )}
-
-                  <div className="mt-3">
-                    {hasAccess ? (
-                      <Link
-                        to="/cours/$id"
-                        params={{ id: f.id }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-                      >
-                        <PlayCircle className="h-4 w-4" />
-                        {owned.has(f.id) ? "Reprendre la formation" : "Commencer"}
-                      </Link>
-                    ) : (
-                      <SubmitButton
-                        busy={busyId === f.id}
-                        onClick={() => void buy(f)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-                      >
-                        <Lock className="h-4 w-4" />
-                        Débloquer pour {fmtFcfa(price)}
-                      </SubmitButton>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })
+                </article>
+              );
+            })}
+          </>
         )}
       </div>
     </div>
