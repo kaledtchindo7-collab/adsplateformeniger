@@ -2,7 +2,7 @@ const VERSION = "ads-v2";
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 
-const PRECACHE = [OFFLINE_URL, "/icon-512.png"];
+const PRECACHE = [OFFLINE_URL, "/logo.png", "/icon-192.png", "/icon-512.png"];
 
 const NEVER_CACHE = [
   "/api", "/admin", "/wallet", "/auth", "/login",
