@@ -1,3 +1,7 @@
+/* Mode hors connexion ADS : chargé par le service worker des notifications push.
+   Un seul service worker sur le scope "/" — la logique push ci-dessous reste inchangée. */
+importScripts('/offline-sw.js');
+
 self.addEventListener("push", (event) => {
   let data = { title: "ADS Niger", body: "Nouvelle notification", url: "/dashboard", tag: "ads" };
   try { data = { ...data, ...event.data.json() }; } catch {}
