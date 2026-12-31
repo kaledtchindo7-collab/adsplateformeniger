@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { Eye, EyeOff, ArrowLeft, MessageCircle, Mail, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +8,7 @@ import { toast } from "sonner";
 import { AuthHero } from "@/components/AuthHero";
 import { SubmitButton } from "@/components/SubmitButton";
 import { COUNTRIES, getCountry } from "@/components/Flags";
-
+import { sendWelcomeEmail } from "@/lib/member-emails.functions";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
@@ -36,7 +37,8 @@ const signupBase = z.object({
 function frenchAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials")) return "Email ou mot de passe incorrect.";
-  if (m.includes("email not confirmed")) return "Confirmez d'abord votre email (lien reçu par email).";
+  if (m.includes("email not confirmed"))
+    return "Confirmez d'abord votre email (lien reçu par email).";
   if (m.includes("already registered") || m.includes("already been registered"))
     return "Un compte existe déjà avec cet email. Connectez-vous.";
   if (m.includes("rate limit") || m.includes("too many"))
@@ -80,7 +82,10 @@ function StrengthMeter({ password }: { password: string }) {
     <div className="mt-1.5" aria-live="polite">
       <div className="flex items-center gap-1.5">
         {[1, 2, 3, 4].map((i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= score ? color : "bg-muted"}`} />
+          <span
+            key={i}
+            className={`h-1.5 flex-1 rounded-full ${i <= score ? color : "bg-muted"}`}
+          />
         ))}
         <span className="ml-1 text-[11px] font-semibold text-muted-foreground">{label}</span>
       </div>
@@ -93,6 +98,7 @@ type View = "login" | "signup" | "forgot";
 function AuthPage() {
   const navigate = useNavigate();
   const router = useRouter();
+  const sendWelcome = useServerFn(sendWelcomeEmail);
 
   const [view, setView] = useState<View>("login");
   const [busy, setBusy] = useState(false);
@@ -190,6 +196,8 @@ function AuthPage() {
     }
     if (data.session) {
       toast.success("Compte créé ! Bienvenue sur ADS.");
+      // Email de bienvenue — meilleure effort, jamais bloquant.
+      void sendWelcome().catch(() => {});
       navigate({ to: "/dashboard" });
       return;
     }
@@ -201,9 +209,9 @@ function AuthPage() {
     e.preventDefault();
     if (busy) return;
     setError(null);
-    const parsed = z.object({ email: z.string().trim().email("Email invalide") }).safeParse(
-      Object.fromEntries(new FormData(e.currentTarget)),
-    );
+    const parsed = z
+      .object({ email: z.string().trim().email("Email invalide") })
+      .safeParse(Object.fromEntries(new FormData(e.currentTarget)));
     if (!parsed.success) {
       setError(parsed.error.issues[0].message);
       return;
@@ -228,11 +236,14 @@ function AuthPage() {
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success/15 text-success">
               <Mail className="h-8 w-8" />
             </div>
-            <h1 className="mt-4 font-display text-xl font-extrabold text-foreground">Compte créé !</h1>
+            <h1 className="mt-4 font-display text-xl font-extrabold text-foreground">
+              Compte créé !
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Un email de confirmation a été envoyé à <b className="break-all text-foreground">{signedUpEmail}</b>. Cliquez sur le lien pour
-              confirmer votre adresse, puis connectez-vous : vous pourrez activer votre compte
-              pour 2 000 FCFA via SasPay.
+              Un email de confirmation a été envoyé à{" "}
+              <b className="break-all text-foreground">{signedUpEmail}</b>. Cliquez sur le lien pour
+              confirmer votre adresse, puis connectez-vous : vous pourrez activer votre compte pour
+              2 000 FCFA via SasPay.
             </p>
             <div className="mt-6 grid gap-2">
               <a
@@ -285,7 +296,7 @@ function AuthPage() {
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-elegant sm:p-8">
           <img
-            src="/icon-512.png"
+            src="/logo.png"
             alt="Logo ADS"
             className="mx-auto h-14 w-14 rounded-2xl object-cover shadow-elegant"
           />
@@ -296,13 +307,21 @@ function AuthPage() {
           </div>
 
           <h1 className="mt-5 text-center font-display text-xl font-extrabold text-foreground">
-            {view === "login" ? "Connexion" : view === "signup" ? "Créer un compte ADS" : "Mot de passe oublié"}
+            {view === "login"
+              ? "Connexion"
+              : view === "signup"
+                ? "Créer un compte ADS"
+                : "Mot de passe oublié"}
           </h1>
           <p className="mt-1 text-center text-sm text-muted-foreground">
             Apprendre · Entreprendre · Gagner
           </p>
 
-          {error && <div className="mt-4"><ErrorBand message={error} /></div>}
+          {error && (
+            <div className="mt-4">
+              <ErrorBand message={error} />
+            </div>
+          )}
 
           {view === "login" && (
             <form onSubmit={handleLogin} className="mt-5 space-y-3">
@@ -382,7 +401,10 @@ function AuthPage() {
               </div>
 
               <div>
-                <label htmlFor="country" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                <label
+                  htmlFor="country"
+                  className="mb-1 block text-xs font-semibold text-muted-foreground"
+                >
                   Pays
                 </label>
                 <div className="relative">
@@ -405,7 +427,10 @@ function AuthPage() {
               </div>
 
               <div>
-                <label htmlFor="phone" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                <label
+                  htmlFor="phone"
+                  className="mb-1 block text-xs font-semibold text-muted-foreground"
+                >
                   Saisissez votre numéro WhatsApp
                 </label>
                 <div className="grid grid-cols-[auto_1fr] gap-2">
@@ -468,7 +493,11 @@ function AuthPage() {
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-input bg-background accent-[#FF6B35]"
                 />
                 <span>
-                  J'accepte les <Link to="/" className="font-semibold text-primary hover:underline">conditions d'utilisation</Link> et la politique de confidentialité d'ADS.
+                  J'accepte les{" "}
+                  <Link to="/" className="font-semibold text-primary hover:underline">
+                    conditions d'utilisation
+                  </Link>{" "}
+                  et la politique de confidentialité d'ADS.
                 </span>
               </label>
 
@@ -494,12 +523,15 @@ function AuthPage() {
             </form>
           )}
 
-          {view === "forgot" && (
-            forgotSent ? (
+          {view === "forgot" &&
+            (forgotSent ? (
               <div className="mt-6 space-y-4">
                 <div className="flex items-start gap-2.5 rounded-lg border border-success/50 bg-success/10 px-3.5 py-3 text-sm font-medium text-success">
                   <Mail className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>Si un compte existe avec cet email, le lien de récupération vient d'être envoyé. Vérifiez votre boîte de réception et vos spams.</span>
+                  <span>
+                    Si un compte existe avec cet email, le lien de récupération vient d'être envoyé.
+                    Vérifiez votre boîte de réception et vos spams.
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -515,7 +547,8 @@ function AuthPage() {
             ) : (
               <form onSubmit={handleForgot} className="mt-6 space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Saisissez votre email : nous vous enverrons un lien pour choisir un nouveau mot de passe.
+                  Saisissez votre email : nous vous enverrons un lien pour choisir un nouveau mot de
+                  passe.
                 </p>
                 <input
                   name="email"
@@ -542,12 +575,14 @@ function AuthPage() {
                   </button>
                 </div>
               </form>
-            )
-          )}
+            ))}
         </div>
 
         <div className="mt-4 text-center">
-          <Link to="/" className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+          <Link
+            to="/"
+            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+          >
             Retour à l'accueil
           </Link>
         </div>
