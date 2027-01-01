@@ -33,6 +33,7 @@ import { Route as AuthenticatedEnAttenteRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFormationsRouteImport } from './routes/_authenticated/formations'
 import { Route as AuthenticatedLivraisonRouteImport } from './routes/_authenticated/livraison'
 import { Route as AuthenticatedMaBoutiqueRouteImport } from './routes/_authenticated/ma-boutique'
+import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedMonetisationRouteImport } from './routes/_authenticated/monetisation'
 import { Route as AuthenticatedPanierRouteImport } from './routes/_authenticated/panier'
 import { Route as AuthenticatedParametresRouteImport } from './routes/_authenticated/parametres'
@@ -50,6 +51,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin/audit'
 import { Route as AuthenticatedAdminBroadcastRouteImport } from './routes/_authenticated/admin/broadcast'
+import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenticated/admin/emails'
 import { Route as AuthenticatedAdminFormationsRouteImport } from './routes/_authenticated/admin/formations'
 import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin/messages'
 import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin/payments'
@@ -62,6 +64,7 @@ import { Route as AuthenticatedAdminValidationsRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminVerificationsRouteImport } from './routes/_authenticated/admin/verifications'
 import { Route as AuthenticatedAdminWithdrawalsRouteImport } from './routes/_authenticated/admin/withdrawals'
 import { Route as AuthenticatedCoursIdRouteImport } from './routes/_authenticated/cours.$id'
+import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated/messages.$id'
 import { Route as ApiPublicSaspayWebhookRouteImport } from './routes/api/public/saspay-webhook'
 import { Route as ApiPublicNotificationsPushRouteImport } from './routes/api/public/notifications/push'
 import { Route as ApiPublicWebhooksSaspayRouteImport } from './routes/api/public/webhooks/saspay'
@@ -187,6 +190,11 @@ const AuthenticatedMaBoutiqueRoute = AuthenticatedMaBoutiqueRouteImport.update({
   path: '/ma-boutique',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMonetisationRoute =
   AuthenticatedMonetisationRouteImport.update({
     id: '/monetisation',
@@ -275,6 +283,12 @@ const AuthenticatedAdminBroadcastRoute =
     path: '/broadcast',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEmailsRoute =
+  AuthenticatedAdminEmailsRouteImport.update({
+    id: '/emails',
+    path: '/emails',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminFormationsRoute =
   AuthenticatedAdminFormationsRouteImport.update({
     id: '/formations',
@@ -344,6 +358,11 @@ const AuthenticatedCoursIdRoute = AuthenticatedCoursIdRouteImport.update({
   path: '/cours/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMessagesIdRoute = AuthenticatedMessagesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedMessagesRoute,
+} as any)
 const ApiPublicSaspayWebhookRoute = ApiPublicSaspayWebhookRouteImport.update({
   id: '/api/public/saspay-webhook',
   path: '/api/public/saspay-webhook',
@@ -385,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/formations': typeof AuthenticatedFormationsRoute
   '/livraison': typeof AuthenticatedLivraisonRoute
   '/ma-boutique': typeof AuthenticatedMaBoutiqueRoute
+  '/messages': typeof AuthenticatedMessagesRouteWithChildren
   '/monetisation': typeof AuthenticatedMonetisationRoute
   '/panier': typeof AuthenticatedPanierRoute
   '/parametres': typeof AuthenticatedParametresRoute
@@ -401,6 +421,7 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/broadcast': typeof AuthenticatedAdminBroadcastRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/formations': typeof AuthenticatedAdminFormationsRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -413,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
+  '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
@@ -441,6 +463,7 @@ export interface FileRoutesByTo {
   '/formations': typeof AuthenticatedFormationsRoute
   '/livraison': typeof AuthenticatedLivraisonRoute
   '/ma-boutique': typeof AuthenticatedMaBoutiqueRoute
+  '/messages': typeof AuthenticatedMessagesRouteWithChildren
   '/monetisation': typeof AuthenticatedMonetisationRoute
   '/panier': typeof AuthenticatedPanierRoute
   '/parametres': typeof AuthenticatedParametresRoute
@@ -457,6 +480,7 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/broadcast': typeof AuthenticatedAdminBroadcastRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/formations': typeof AuthenticatedAdminFormationsRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -469,6 +493,7 @@ export interface FileRoutesByTo {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
+  '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
@@ -500,6 +525,7 @@ export interface FileRoutesById {
   '/_authenticated/formations': typeof AuthenticatedFormationsRoute
   '/_authenticated/livraison': typeof AuthenticatedLivraisonRoute
   '/_authenticated/ma-boutique': typeof AuthenticatedMaBoutiqueRoute
+  '/_authenticated/messages': typeof AuthenticatedMessagesRouteWithChildren
   '/_authenticated/monetisation': typeof AuthenticatedMonetisationRoute
   '/_authenticated/panier': typeof AuthenticatedPanierRoute
   '/_authenticated/parametres': typeof AuthenticatedParametresRoute
@@ -516,6 +542,7 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/broadcast': typeof AuthenticatedAdminBroadcastRoute
+  '/_authenticated/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/_authenticated/admin/formations': typeof AuthenticatedAdminFormationsRoute
   '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
@@ -528,6 +555,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/_authenticated/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/_authenticated/cours/$id': typeof AuthenticatedCoursIdRoute
+  '/_authenticated/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
@@ -559,6 +587,7 @@ export interface FileRouteTypes {
     | '/formations'
     | '/livraison'
     | '/ma-boutique'
+    | '/messages'
     | '/monetisation'
     | '/panier'
     | '/parametres'
@@ -575,6 +604,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/admin/audit'
     | '/admin/broadcast'
+    | '/admin/emails'
     | '/admin/formations'
     | '/admin/messages'
     | '/admin/payments'
@@ -587,6 +617,7 @@ export interface FileRouteTypes {
     | '/admin/verifications'
     | '/admin/withdrawals'
     | '/cours/$id'
+    | '/messages/$id'
     | '/api/public/saspay-webhook'
     | '/admin/'
     | '/api/public/notifications/push'
@@ -615,6 +646,7 @@ export interface FileRouteTypes {
     | '/formations'
     | '/livraison'
     | '/ma-boutique'
+    | '/messages'
     | '/monetisation'
     | '/panier'
     | '/parametres'
@@ -631,6 +663,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/admin/audit'
     | '/admin/broadcast'
+    | '/admin/emails'
     | '/admin/formations'
     | '/admin/messages'
     | '/admin/payments'
@@ -643,6 +676,7 @@ export interface FileRouteTypes {
     | '/admin/verifications'
     | '/admin/withdrawals'
     | '/cours/$id'
+    | '/messages/$id'
     | '/api/public/saspay-webhook'
     | '/admin'
     | '/api/public/notifications/push'
@@ -673,6 +707,7 @@ export interface FileRouteTypes {
     | '/_authenticated/formations'
     | '/_authenticated/livraison'
     | '/_authenticated/ma-boutique'
+    | '/_authenticated/messages'
     | '/_authenticated/monetisation'
     | '/_authenticated/panier'
     | '/_authenticated/parametres'
@@ -689,6 +724,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/broadcast'
+    | '/_authenticated/admin/emails'
     | '/_authenticated/admin/formations'
     | '/_authenticated/admin/messages'
     | '/_authenticated/admin/payments'
@@ -701,6 +737,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/verifications'
     | '/_authenticated/admin/withdrawals'
     | '/_authenticated/cours/$id'
+    | '/_authenticated/messages/$id'
     | '/api/public/saspay-webhook'
     | '/_authenticated/admin/'
     | '/api/public/notifications/push'
@@ -896,6 +933,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMaBoutiqueRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/messages': {
+      id: '/_authenticated/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AuthenticatedMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/monetisation': {
       id: '/_authenticated/monetisation'
       path: '/monetisation'
@@ -1015,6 +1059,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBroadcastRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/emails': {
+      id: '/_authenticated/admin/emails'
+      path: '/emails'
+      fullPath: '/admin/emails'
+      preLoaderRoute: typeof AuthenticatedAdminEmailsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/formations': {
       id: '/_authenticated/admin/formations'
       path: '/formations'
@@ -1099,6 +1150,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/messages/$id': {
+      id: '/_authenticated/messages/$id'
+      path: '/$id'
+      fullPath: '/messages/$id'
+      preLoaderRoute: typeof AuthenticatedMessagesIdRouteImport
+      parentRoute: typeof AuthenticatedMessagesRoute
+    }
     '/api/public/saspay-webhook': {
       id: '/api/public/saspay-webhook'
       path: '/api/public/saspay-webhook'
@@ -1126,6 +1184,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminBroadcastRoute: typeof AuthenticatedAdminBroadcastRoute
+  AuthenticatedAdminEmailsRoute: typeof AuthenticatedAdminEmailsRoute
   AuthenticatedAdminFormationsRoute: typeof AuthenticatedAdminFormationsRoute
   AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
   AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
@@ -1144,6 +1203,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
   {
     AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
     AuthenticatedAdminBroadcastRoute: AuthenticatedAdminBroadcastRoute,
+    AuthenticatedAdminEmailsRoute: AuthenticatedAdminEmailsRoute,
     AuthenticatedAdminFormationsRoute: AuthenticatedAdminFormationsRoute,
     AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
     AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,
@@ -1163,6 +1223,19 @@ const AuthenticatedAdminRouteRouteWithChildren =
     AuthenticatedAdminRouteRouteChildren,
   )
 
+interface AuthenticatedMessagesRouteChildren {
+  AuthenticatedMessagesIdRoute: typeof AuthenticatedMessagesIdRoute
+}
+
+const AuthenticatedMessagesRouteChildren: AuthenticatedMessagesRouteChildren = {
+  AuthenticatedMessagesIdRoute: AuthenticatedMessagesIdRoute,
+}
+
+const AuthenticatedMessagesRouteWithChildren =
+  AuthenticatedMessagesRoute._addFileChildren(
+    AuthenticatedMessagesRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
   AuthenticatedActiverRoute: typeof AuthenticatedActiverRoute
@@ -1178,6 +1251,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFormationsRoute: typeof AuthenticatedFormationsRoute
   AuthenticatedLivraisonRoute: typeof AuthenticatedLivraisonRoute
   AuthenticatedMaBoutiqueRoute: typeof AuthenticatedMaBoutiqueRoute
+  AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRouteWithChildren
   AuthenticatedMonetisationRoute: typeof AuthenticatedMonetisationRoute
   AuthenticatedPanierRoute: typeof AuthenticatedPanierRoute
   AuthenticatedParametresRoute: typeof AuthenticatedParametresRoute
@@ -1207,6 +1281,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFormationsRoute: AuthenticatedFormationsRoute,
   AuthenticatedLivraisonRoute: AuthenticatedLivraisonRoute,
   AuthenticatedMaBoutiqueRoute: AuthenticatedMaBoutiqueRoute,
+  AuthenticatedMessagesRoute: AuthenticatedMessagesRouteWithChildren,
   AuthenticatedMonetisationRoute: AuthenticatedMonetisationRoute,
   AuthenticatedPanierRoute: AuthenticatedPanierRoute,
   AuthenticatedParametresRoute: AuthenticatedParametresRoute,
