@@ -14,52 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      activation_payments: {
-        Row: {
-          activated_at: string | null
-          amount: number
-          checkout_url: string | null
-          created_at: string
-          currency: string
-          id: string
-          provider_checkout_id: string | null
-          provider_transaction_id: string | null
-          raw: Json | null
-          status: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          activated_at?: string | null
-          amount: number
-          checkout_url?: string | null
-          created_at?: string
-          currency?: string
-          id?: string
-          provider_checkout_id?: string | null
-          provider_transaction_id?: string | null
-          raw?: Json | null
-          status?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          activated_at?: string | null
-          amount?: number
-          checkout_url?: string | null
-          created_at?: string
-          currency?: string
-          id?: string
-          provider_checkout_id?: string | null
-          provider_transaction_id?: string | null
-          raw?: Json | null
-          status?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       access_tokens: {
         Row: {
           created_at: string
@@ -139,6 +93,60 @@ export type Database = {
             foreignKeyName: "account_validations_user_id_profiles_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activation_payments: {
+        Row: {
+          activated_at: string | null
+          amount: number
+          checkout_url: string | null
+          created_at: string
+          currency: string
+          id: string
+          provider_checkout_id: string | null
+          provider_transaction_id: string | null
+          raw: Json | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          amount: number
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          provider_checkout_id?: string | null
+          provider_transaction_id?: string | null
+          raw?: Json | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activated_at?: string | null
+          amount?: number
+          checkout_url?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          provider_checkout_id?: string | null
+          provider_transaction_id?: string | null
+          raw?: Json | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activation_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -320,6 +328,28 @@ export type Database = {
         }
         Relationships: []
       }
+      ads_rate_limits: {
+        Row: {
+          count: number
+          name: string
+          user_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          name: string
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          count?: number
+          name?: string
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       boutiques: {
         Row: {
           active: boolean
@@ -401,6 +431,96 @@ export type Database = {
           whatsapp?: string | null
         }
         Relationships: []
+      }
+      chat_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversation_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason: string
+          reporter_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       codes_parrainage: {
         Row: {
@@ -503,6 +623,80 @@ export type Database = {
         }
         Relationships: []
       }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          last_message_at: string
+          product_id: string | null
+          shop_id: string | null
+          user_a_id: string
+          user_b_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          product_id?: string | null
+          shop_id?: string | null
+          user_a_id: string
+          user_b_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          product_id?: string | null
+          shop_id?: string | null
+          user_a_id?: string
+          user_b_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "boutiques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_user_a_id_fkey"
+            columns: ["user_a_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_user_b_id_fkey"
+            columns: ["user_b_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cours: {
         Row: {
           created_at: string
@@ -554,6 +748,56 @@ export type Database = {
             columns: ["formation_id"]
             isOneToOne: false
             referencedRelation: "formations_publiques"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      formation_orders: {
+        Row: {
+          amount: number
+          created_at: string
+          formation_id: string
+          id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          formation_id: string
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          formation_id?: string
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formation_orders_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_orders_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations_publiques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -646,55 +890,15 @@ export type Database = {
         }
         Relationships: []
       }
-      formation_orders: {
-        Row: {
-          amount: number
-          created_at: string
-          formation_id: string
-          id: string
-          status: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          created_at?: string
-          formation_id: string
-          id?: string
-          status?: string
-          user_id: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          formation_id?: string
-          id?: string
-          status?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "formation_orders_formation_id_fkey"
-            columns: ["formation_id"]
-            isOneToOne: false
-            referencedRelation: "formations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "formation_orders_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       identity_verifications: {
         Row: {
           activity_path: string | null
+          consent: boolean
+          consent_at: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
+          doc_back_path: string | null
           doc_path: string
           doc_type: string
           id: string
@@ -706,9 +910,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           activity_path?: string | null
+          consent?: boolean
+          consent_at?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          doc_back_path?: string | null
           doc_path: string
           doc_type: string
           id?: string
@@ -719,9 +926,12 @@ export type Database = {
         }
         Update: {
           activity_path?: string | null
+          consent?: boolean
+          consent_at?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          doc_back_path?: string | null
           doc_path?: string
           doc_type?: string
           id?: string
@@ -844,6 +1054,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog"
             referencedColumns: ["id"]
           },
         ]
@@ -1137,6 +1354,13 @@ export type Database = {
             referencedRelation: "products_publics"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "product_payments_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog"
+            referencedColumns: ["id"]
+          },
         ]
       }
       product_questions: {
@@ -1181,6 +1405,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_questions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog"
             referencedColumns: ["id"]
           },
         ]
@@ -1249,6 +1480,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog"
             referencedColumns: ["id"]
           },
         ]
@@ -1964,6 +2202,8 @@ export type Database = {
           failed_attempts: number
           locked_until: string | null
           pin_hash: string
+          transfer_failed_attempts: number
+          transfer_locked_until: string | null
           updated_at: string
           user_id: string
         }
@@ -1972,6 +2212,8 @@ export type Database = {
           failed_attempts?: number
           locked_until?: string | null
           pin_hash: string
+          transfer_failed_attempts?: number
+          transfer_locked_until?: string | null
           updated_at?: string
           user_id: string
         }
@@ -1979,6 +2221,8 @@ export type Database = {
           failed_attempts?: number
           locked_until?: string | null
           pin_hash?: string
+          transfer_failed_attempts?: number
+          transfer_locked_until?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2078,6 +2322,69 @@ export type Database = {
       }
     }
     Views: {
+      conversation_overview: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          last_message: string | null
+          last_message_at: string | null
+          other_user_id: string | null
+          product_id: string | null
+          shop_id: string | null
+          unread_count: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          last_message?: never
+          last_message_at?: string | null
+          other_user_id?: never
+          product_id?: string | null
+          shop_id?: string | null
+          unread_count?: never
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          last_message?: never
+          last_message_at?: string | null
+          other_user_id?: never
+          product_id?: string | null
+          shop_id?: string | null
+          unread_count?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_publics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "boutiques"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       formations_publiques: {
         Row: {
           categorie: string | null
@@ -2240,14 +2547,29 @@ export type Database = {
           sales_count: number | null
           seller_id: string | null
           slug: string | null
-          status: string | null
+          status: Database["public"]["Enums"]["product_status"] | null
           title: string | null
         }
         ComputedFields: never
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_boutique_id_fkey"
+            columns: ["boutique_id"]
+            isOneToOne: false
+            referencedRelation: "boutiques"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       treasury_summary: {
         Row: {
+          commission_activations: number | null
+          commission_formations: number | null
+          commission_merchants: number | null
+          commission_products: number | null
+          commission_total: number | null
+          commission_transfers: number | null
+          commission_withdrawals: number | null
           pending_payments: number | null
           pending_withdrawals: number | null
           total_deposits: number | null
@@ -2260,14 +2582,6 @@ export type Database = {
       }
     }
     Functions: {
-      complete_activation_payment: {
-        Args: { _id: string; _provider_tx?: Json | null }
-        Returns: Json
-      }
-      fail_activation_payment: {
-        Args: { _id: string; _provider_status?: string }
-        Returns: undefined
-      }
       admin_adjust_balance: {
         Args: { _delta: number; _reason: string; _user_id: string }
         Returns: Json
@@ -2283,6 +2597,10 @@ export type Database = {
         }
         Returns: number
       }
+      ads_rate_limit: {
+        Args: { _max: number; _name: string }
+        Returns: undefined
+      }
       ajouter_au_panier: {
         Args: { p_product: string; p_qte?: number }
         Returns: undefined
@@ -2294,10 +2612,18 @@ export type Database = {
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
       buy_formation: { Args: { _formation_id: string }; Returns: Json }
+      complete_activation_payment: {
+        Args: { _id: string; _provider_tx?: Json }
+        Returns: Json
+      }
       complete_product_payment: { Args: { _id: string }; Returns: Json }
       complete_saspay_withdrawal: {
         Args: { _id: string; _provider_id: string; _verification: Json }
         Returns: Json
+      }
+      count_my_unread_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       credit_saspay_payment: { Args: { _id: string }; Returns: Json }
       decide_account_validation: {
@@ -2305,11 +2631,11 @@ export type Database = {
         Returns: Json
       }
       decide_identity_verification: {
-        Args: { _decision: string; _reason?: string | null; _verification_id: string }
+        Args: { _decision: string; _reason?: string; _verification_id: string }
         Returns: Json
       }
       decide_shop_validation: {
-        Args: { _decision: string; _reason?: string | null; _shop_id: string }
+        Args: { _decision: string; _reason?: string; _shop_id: string }
         Returns: Json
       }
       delivery_fee_for: { Args: { _city: string }; Returns: number }
@@ -2330,9 +2656,24 @@ export type Database = {
       ensure_member_boutique: { Args: { _user_id: string }; Returns: string }
       ensure_my_boutique: { Args: Record<PropertyKey, never>; Returns: string }
       est_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      fail_activation_payment: {
+        Args: { _id: string; _provider_status?: string }
+        Returns: undefined
+      }
       fail_saspay_withdrawal: {
         Args: { _id: string; _provider_status?: string; _reason: string }
         Returns: Json
+      }
+      get_commission_journal: {
+        Args: { _limit?: number }
+        Returns: {
+          ads_share: number
+          brut: number
+          created_at: string
+          member_id: string
+          member_label: string
+          source: string
+        }[]
       }
       has_role: {
         Args: {
@@ -2343,6 +2684,7 @@ export type Database = {
       }
       increment_product_view: { Args: { _id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      lookup_ads_member: { Args: { _identifier: string }; Returns: Json }
       marquer_commande_remise: { Args: { p_code: string }; Returns: Json }
       mes_boutiques_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       mon_solde: { Args: Record<PropertyKey, never>; Returns: number }
@@ -2367,10 +2709,23 @@ export type Database = {
       }
       obtenir_mon_code: { Args: Record<PropertyKey, never>; Returns: string }
       obtenir_mon_qr: { Args: Record<PropertyKey, never>; Returns: string }
-      record_sale: {
-        Args: { _delivery?: Json; _product_id: string; _reseller_id?: string }
-        Returns: Json
+      open_conversation_with_user: {
+        Args: { _other_user: string; _product_id?: string; _shop_id?: string }
+        Returns: string
       }
+      record_sale:
+        | {
+            Args: { _product_id: string; _reseller_id?: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              _delivery?: Json
+              _product_id: string
+              _reseller_id?: string
+            }
+            Returns: Json
+          }
       reject_payment: {
         Args: { _payment_id: string; _reason: string }
         Returns: Json
@@ -2399,10 +2754,11 @@ export type Database = {
         Args: { _current_pin?: string; _new_pin: string }
         Returns: Json
       }
-      supprimer_push_abonnement: { Args: { p_endpoint: string }; Returns: Json }
       submit_identity_verification: {
         Args: {
           _activity_path?: string
+          _consent?: boolean
+          _doc_back_path?: string
           _doc_path: string
           _doc_type: string
           _selfie_path: string
@@ -2413,12 +2769,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      supprimer_push_abonnement: { Args: { p_endpoint: string }; Returns: Json }
       traiter_retrait: {
         Args: { p_decision: string; p_id: string; p_note?: string }
         Returns: Json
       }
       transfer_funds: {
         Args: { _amount: number; _recipient: string }
+        Returns: Json
+      }
+      transfer_funds_secure: {
+        Args: { _amount: number; _pin: string; _to_member: string }
         Returns: Json
       }
       verifier_qr: { Args: { p_code: string }; Returns: Json }
@@ -2441,6 +2802,9 @@ export type Database = {
         | "fee"
         | "refund"
         | "purchase"
+        | "transfer"
+        | "formation"
+        | "formation_sale"
       withdrawal_status: "pending" | "processing" | "approved" | "rejected"
     }
     CompositeTypes: {
@@ -2476,8 +2840,8 @@ export type Tables<
         DefaultSchema["Views"])
     ? (DefaultSchema["Tables"] &
         DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-      Row: infer R
-    }
+        Row: infer R
+      }
       ? R
       : never
     : never
@@ -2585,6 +2949,9 @@ export const Constants = {
         "fee",
         "refund",
         "purchase",
+        "transfer",
+        "formation",
+        "formation_sale",
       ],
       withdrawal_status: ["pending", "processing", "approved", "rejected"],
     },
