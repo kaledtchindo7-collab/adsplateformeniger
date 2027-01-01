@@ -96,9 +96,6 @@ function TransfertPage() {
     if (!value) return toast.error("Saisissez l'identifiant ADS du destinataire (ex. ADS-00004)");
     setBusy(true);
     try {
-      // RPC présente après la migration 20261228090000 : les types générés ne la connaissent pas encore.
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error types à régénérer après application de la migration
       const { data, error } = await supabase.rpc("lookup_ads_member", { _identifier: value });
       if (error) throw new Error(error.message);
       const r = data as unknown as Recipient;
@@ -136,9 +133,6 @@ function TransfertPage() {
     if (!/^[0-9]{4}$/.test(pin)) return toast.error("Saisissez votre code PIN à 4 chiffres");
     setBusy(true);
     try {
-      // RPC présente après la migration 20261228090000 : les types générés ne la connaissent pas encore.
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error types à régénérer après application de la migration
       const { data, error } = await supabase.rpc("transfer_funds_secure", {
         _to_member: recipient.ads_id,
         _amount: amt,

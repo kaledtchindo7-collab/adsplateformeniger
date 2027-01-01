@@ -412,7 +412,9 @@ function ShopsPanel() {
     const { error } = await supabase.rpc("decide_shop_validation", {
       _shop_id: shop.id,
       _decision: decision,
-      _reason: decision === "reject" || decision === "suspend" ? (reason ?? "").trim() : null,
+      ...(decision === "reject" || decision === "suspend"
+        ? { _reason: (reason ?? "").trim() }
+        : {}),
     });
     setBusy(null);
     if (error) return toast.error("Échec de la décision : " + error.message);

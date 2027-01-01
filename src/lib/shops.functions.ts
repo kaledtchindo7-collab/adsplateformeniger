@@ -165,7 +165,9 @@ export const decideShopValidation = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("decide_shop_validation", {
       _shop_id: data.shop_id,
       _decision: data.decision,
-      _reason: data.reason ?? null,
+      ...(data.decision === "reject" || data.decision === "suspend"
+        ? { _reason: data.reason?.trim() ?? "" }
+        : {}),
     });
     if (error) throw new Error(error.message);
     // Email « boutique approuvée / refusée » au propriétaire — meilleure effort.

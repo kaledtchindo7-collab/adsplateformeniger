@@ -19,8 +19,8 @@ export async function openConversationWith(opts: {
 }): Promise<string | null> {
   const { data, error } = await supabase.rpc("open_conversation_with_user", {
     _other_user: opts.otherUserId,
-    _product_id: opts.productId ?? null,
-    _shop_id: opts.shopId ?? null,
+    ...(opts.productId != null ? { _product_id: opts.productId } : {}),
+    ...(opts.shopId != null ? { _shop_id: opts.shopId } : {}),
   });
   if (error || !data) {
     toast.error(error?.message ?? "Conversation indisponible. Réessayez.");
