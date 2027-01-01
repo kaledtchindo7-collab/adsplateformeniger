@@ -957,6 +957,37 @@ export type Database = {
           },
         ]
       }
+      login_attempts: {
+        Row: {
+          email_hash: string
+          failed_attempts: number
+          first_failed_at: string
+          id: string
+          ip_hash: string
+          locked_until: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          email_hash: string
+          failed_attempts?: number
+          first_failed_at?: string
+          id?: string
+          ip_hash: string
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Update: {
+          email_hash?: string
+          failed_attempts?: number
+          first_failed_at?: string
+          id?: string
+          ip_hash?: string
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -2612,6 +2643,10 @@ export type Database = {
       }
       approve_withdrawal: { Args: { _id: string }; Returns: Json }
       buy_formation: { Args: { _formation_id: string }; Returns: Json }
+      check_login_allowed: {
+        Args: { _email: string; _ip: string }
+        Returns: Json
+      }
       complete_activation_payment: {
         Args: { _id: string; _provider_tx?: Json }
         Returns: Json
@@ -2712,6 +2747,14 @@ export type Database = {
       open_conversation_with_user: {
         Args: { _other_user: string; _product_id?: string; _shop_id?: string }
         Returns: string
+      }
+      record_login_failure: {
+        Args: { _email: string; _ip: string }
+        Returns: Json
+      }
+      record_login_success: {
+        Args: { _email: string; _ip: string }
+        Returns: Json
       }
       record_sale:
         | {

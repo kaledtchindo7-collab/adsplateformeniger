@@ -141,6 +141,13 @@
       "when": 1798762950783,
       "tag": "0019_fix_selected_security_findings",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798763651726,
+      "tag": "0020_secure_admin_access",
+      "breakpoints": true
     }
   ]
 }
