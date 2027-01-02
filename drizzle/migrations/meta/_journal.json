@@ -162,6 +162,34 @@
       "when": 1798850001000,
       "tag": "0022_secure_chat_and_public_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798850020000,
+      "tag": "0023_communaute_membres_valides",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798850021000,
+      "tag": "0024_assistant_ia_persistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798850022000,
+      "tag": "0025_telephone_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798850023000,
+      "tag": "0026_paiement_direct_saspay_formations",
+      "breakpoints": true
     }
   ]
 }

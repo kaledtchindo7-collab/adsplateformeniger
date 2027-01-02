@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { BackArrow } from "@/components/BackArrow";
 import { CHAT_MESSAGE_MAX } from "@/lib/chat";
 import { toast } from "sonner";
-import { AlertTriangle, Flag, Loader2, Package, Send, ShieldAlert, Store, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Flag, Loader2, Package, Send, ShieldAlert, Store, X } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/messages/$id")({
   head: () => ({
@@ -49,7 +49,7 @@ function ConversationPage() {
   const [otherProfile, setOtherProfile] = useState<{
     full_name: string | null;
     avatar_url: string | null;
-    member_number: number | null;
+    badge_verified: boolean;
   } | null>(null);
   const [otherId, setOtherId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
@@ -87,16 +87,16 @@ function ConversationPage() {
         .eq("conversation_id", id)
         .order("created_at", { ascending: true })
         .limit(300),
-      // Profil public minimal via RPC sécurisée : nom, avatar et numéro de
-      // membre uniquement — jamais email, téléphone, solde ni rôle.
-      supabase.rpc("get_public_member_profiles", { _ids: [other] }),
+      // Profil public minimal via RPC sécurisée : nom, avatar et badge vérifié
+      // uniquement — jamais email, téléphone, solde ni rôle.
+      supabase.rpc("get_member_public_profiles", { _ids: [other] }),
     ]);
     if (msgs) setMessages(msgs as Message[]);
     if (profErr) console.error("Profil public indisponible:", profErr.message);
     const profileRow = ((prof ?? []) as unknown as {
       full_name: string | null;
       avatar_url: string | null;
-      member_number: number | null;
+      badge_verified: boolean;
     }[])[0];
     if (profileRow) setOtherProfile(profileRow);
 
@@ -253,11 +253,14 @@ function ConversationPage() {
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-bold text-foreground">{otherName}</div>
+            <div className="flex items-center gap-1 text-sm font-bold text-foreground">
+              <span className="truncate">{otherName}</span>
+              {otherProfile?.badge_verified && (
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Membre vérifié" />
+              )}
+            </div>
             <div className="truncate text-[11px] text-muted-foreground">
-              {otherProfile?.member_number
-                ? `ADS-${String(otherProfile.member_number).padStart(5, "0")}`
-                : "Membre ADS"}
+              {otherProfile?.badge_verified ? "Membre vérifié" : "Membre ADS"}
             </div>
           </div>
           {conv && (

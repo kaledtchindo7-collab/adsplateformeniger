@@ -66,6 +66,7 @@ import { Route as AuthenticatedAdminVerificationsRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminWithdrawalsRouteImport } from './routes/_authenticated/admin/withdrawals'
 import { Route as AuthenticatedCoursIdRouteImport } from './routes/_authenticated/cours.$id'
 import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated/messages.$id'
+import { Route as AuthenticatedMessagesCommunauteRouteImport } from './routes/_authenticated/messages.communaute'
 import { Route as ApiPublicSaspayWebhookRouteImport } from './routes/api/public/saspay-webhook'
 import { Route as ApiPublicNotificationsPushRouteImport } from './routes/api/public/notifications/push'
 import { Route as ApiPublicWebhooksSaspayRouteImport } from './routes/api/public/webhooks/saspay'
@@ -370,6 +371,12 @@ const AuthenticatedMessagesIdRoute = AuthenticatedMessagesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedMessagesRoute,
 } as any)
+const AuthenticatedMessagesCommunauteRoute =
+  AuthenticatedMessagesCommunauteRouteImport.update({
+    id: '/communaute',
+    path: '/communaute',
+    getParentRoute: () => AuthenticatedMessagesRoute,
+  } as any)
 const ApiPublicSaspayWebhookRoute = ApiPublicSaspayWebhookRouteImport.update({
   id: '/api/public/saspay-webhook',
   path: '/api/public/saspay-webhook',
@@ -443,6 +450,7 @@ export interface FileRoutesByFullPath {
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
+  '/messages/communaute': typeof AuthenticatedMessagesCommunauteRoute
   '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
@@ -503,6 +511,7 @@ export interface FileRoutesByTo {
   '/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/cours/$id': typeof AuthenticatedCoursIdRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
+  '/messages/communaute': typeof AuthenticatedMessagesCommunauteRoute
   '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
@@ -566,6 +575,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/withdrawals': typeof AuthenticatedAdminWithdrawalsRoute
   '/_authenticated/cours/$id': typeof AuthenticatedCoursIdRoute
   '/_authenticated/messages/$id': typeof AuthenticatedMessagesIdRoute
+  '/_authenticated/messages/communaute': typeof AuthenticatedMessagesCommunauteRoute
   '/api/public/saspay-webhook': typeof ApiPublicSaspayWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/notifications/push': typeof ApiPublicNotificationsPushRoute
@@ -629,6 +639,7 @@ export interface FileRouteTypes {
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/messages/$id'
+    | '/messages/communaute'
     | '/api/public/saspay-webhook'
     | '/admin/'
     | '/api/public/notifications/push'
@@ -689,6 +700,7 @@ export interface FileRouteTypes {
     | '/admin/withdrawals'
     | '/cours/$id'
     | '/messages/$id'
+    | '/messages/communaute'
     | '/api/public/saspay-webhook'
     | '/admin'
     | '/api/public/notifications/push'
@@ -751,6 +763,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/withdrawals'
     | '/_authenticated/cours/$id'
     | '/_authenticated/messages/$id'
+    | '/_authenticated/messages/communaute'
     | '/api/public/saspay-webhook'
     | '/_authenticated/admin/'
     | '/api/public/notifications/push'
@@ -1177,6 +1190,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMessagesIdRouteImport
       parentRoute: typeof AuthenticatedMessagesRoute
     }
+    '/_authenticated/messages/communaute': {
+      id: '/_authenticated/messages/communaute'
+      path: '/communaute'
+      fullPath: '/messages/communaute'
+      preLoaderRoute: typeof AuthenticatedMessagesCommunauteRouteImport
+      parentRoute: typeof AuthenticatedMessagesRoute
+    }
     '/api/public/saspay-webhook': {
       id: '/api/public/saspay-webhook'
       path: '/api/public/saspay-webhook'
@@ -1245,10 +1265,12 @@ const AuthenticatedAdminRouteRouteWithChildren =
 
 interface AuthenticatedMessagesRouteChildren {
   AuthenticatedMessagesIdRoute: typeof AuthenticatedMessagesIdRoute
+  AuthenticatedMessagesCommunauteRoute: typeof AuthenticatedMessagesCommunauteRoute
 }
 
 const AuthenticatedMessagesRouteChildren: AuthenticatedMessagesRouteChildren = {
   AuthenticatedMessagesIdRoute: AuthenticatedMessagesIdRoute,
+  AuthenticatedMessagesCommunauteRoute: AuthenticatedMessagesCommunauteRoute,
 }
 
 const AuthenticatedMessagesRouteWithChildren =

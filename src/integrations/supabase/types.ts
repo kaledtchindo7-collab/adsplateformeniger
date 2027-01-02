@@ -350,6 +350,39 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_assistant_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_assistant_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
       boutiques: {
         Row: {
           active: boolean
@@ -522,6 +555,119 @@ export type Database = {
           },
         ]
       }
+      community_messages: {
+        Row: {
+          body: string | null
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          image_path: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          image_path?: string | null
+          sender_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          image_path?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_messages_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
+      community_read_state: {
+        Row: {
+          last_read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_read_at?: string
+          user_id: string
+        }
+        Update: {
+          last_read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_read_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
+      community_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason: string
+          reporter_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "community_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
       codes_parrainage: {
         Row: {
           code: string | null
@@ -802,6 +948,70 @@ export type Database = {
           },
         ]
       }
+      formation_payments: {
+        Row: {
+          access_token: string
+          amount: number
+          buyer_id: string
+          checkout_url: string | null
+          created_at: string
+          formation_id: string
+          id: string
+          idempotency_key: string
+          paid_at: string | null
+          phone: string
+          provider_payment_id: string | null
+          raw: Json | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string
+          amount: number
+          buyer_id: string
+          checkout_url?: string | null
+          created_at?: string
+          formation_id: string
+          id?: string
+          idempotency_key?: string
+          paid_at?: string | null
+          phone: string
+          provider_payment_id?: string | null
+          raw?: Json | null
+          status?: string
+        }
+        Update: {
+          access_token?: string
+          amount?: number
+          buyer_id?: string
+          checkout_url?: string | null
+          created_at?: string
+          formation_id?: string
+          id?: string
+          idempotency_key?: string
+          paid_at?: string | null
+          phone?: string
+          provider_payment_id?: string | null
+          raw?: Json | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formation_payments_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_payments_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
       formations: {
         Row: {
           categorie: string | null
@@ -2655,6 +2865,7 @@ export type Database = {
         Args: { _id: string; _provider_tx?: Json }
         Returns: Json
       }
+      complete_formation_payment: { Args: { _id: string }; Returns: Json }
       complete_product_payment: { Args: { _id: string }; Returns: Json }
       complete_saspay_withdrawal: {
         Args: { _id: string; _provider_id: string; _verification: Json }
@@ -2726,8 +2937,10 @@ export type Database = {
         Returns: boolean
       }
       get_public_member_profiles: { Args: { _ids: string[] }; Returns: Json }
+      get_member_public_profiles: { Args: { _ids: string[] }; Returns: Json }
       increment_product_view: { Args: { _id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_phone_taken: { Args: { _phone: string }; Returns: boolean }
       lookup_ads_member: { Args: { _identifier: string }; Returns: Json }
       marquer_commande_remise: { Args: { p_code: string }; Returns: Json }
       mes_boutiques_ids: { Args: Record<PropertyKey, never>; Returns: string[] }

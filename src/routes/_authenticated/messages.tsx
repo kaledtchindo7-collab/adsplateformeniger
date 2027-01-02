@@ -1,9 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { BackArrow } from "@/components/BackArrow";
-import { MessagesSquare, Loader2, RefreshCw, Store, Search } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronRight,
+  Lock,
+  MessagesSquare,
+  Loader2,
+  RefreshCw,
+  Store,
+  Search,
+  Users,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/messages")({
   head: () => ({
@@ -34,7 +44,7 @@ interface ProfileRow {
   id: string;
   full_name: string | null;
   avatar_url: string | null;
-  member_number: number | null;
+  badge_verified: boolean;
 }
 
 function initials(name: string | null, id: string): string {
@@ -61,6 +71,9 @@ function MessagesPage() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
+  const [validated, setValidated] = useState<boolean | null>(null);
+  const [communityUnread, setCommunityUnread] = useState(0);
+  const validatedRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -85,9 +98,9 @@ function MessagesPage() {
     const ids = [...new Set(list.map((r) => r.other_user_id))];
     if (ids.length) {
       // Profils publics minimaux via RPC sécurisée : uniquement id, nom, avatar
-      // et numéro de membre — jamais email, téléphone, solde ni rôle. En cas
+      // et badge vérifié — jamais email, téléphone, solde ni rôle. En cas
       // d'erreur, on garde le repli « Membre ADS » sans casser la boîte.
-      const { data: profs, error: profErr } = await supabase.rpc("get_public_member_profiles", {
+      const { data: profs, error: profErr } = await supabase.rpc("get_member_public_profiles", {
         _ids: ids,
       });
       if (profErr) console.error("Profils publics indisponibles:", profErr.message);
@@ -99,6 +112,41 @@ function MessagesPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** Groupe communautaire : accès et badge non lus, uniquement si validé. */
+  const loadCommunity = useCallback(async () => {
+    if (!user) return;
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("status,validated_at")
+      .eq("id", user.id)
+      .maybeSingle();
+    const row = me as { status?: string; validated_at?: string | null } | null;
+    const ok = row?.status === "active" && row?.validated_at != null;
+    validatedRef.current = ok;
+    setValidated(ok);
+    if (!ok) {
+      setCommunityUnread(0);
+      return;
+    }
+    const { data: state } = await supabase
+      .from("community_read_state")
+      .select("last_read_at")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const lastRead = (state as { last_read_at?: string } | null)?.last_read_at ?? null;
+    const { count } = await supabase
+      .from("community_messages")
+      .select("id", { count: "exact", head: true })
+      .gt("created_at", lastRead ?? "1970-01-01T00:00:00Z")
+      .neq("sender_id", user.id)
+      .is("deleted_at", null);
+    setCommunityUnread(count ?? 0);
+  }, [user]);
+
+  useEffect(() => {
+    void loadCommunity();
+  }, [loadCommunity]);
 
   useEffect(() => {
     if (!user) return;
@@ -119,6 +167,23 @@ function MessagesPage() {
       supabase.removeChannel(channel);
     };
   }, [user, load]);
+
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("communaute-inbox")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "community_messages" },
+        () => {
+          if (validatedRef.current) void loadCommunity();
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, loadCommunity]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -160,6 +225,45 @@ function MessagesPage() {
       </header>
 
       <div className="mx-auto max-w-3xl space-y-3 px-4 py-4">
+        {/* Groupe communautaire épinglé — accès automatique dès la validation */}
+        {validated === true && (
+          <Link
+            to="/messages/communaute"
+            className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 transition hover:border-primary"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
+              <Users className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-foreground">Communauté ADS</span>
+              <span className="block text-xs text-muted-foreground">Le groupe des membres validés</span>
+            </span>
+            {communityUnread > 0 && (
+              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
+                {communityUnread > 9 ? "9+" : communityUnread}
+              </span>
+            )}
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </Link>
+        )}
+        {validated === false && (
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground">
+              <Lock className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-foreground">Communauté ADS</span>
+              <span className="block text-xs text-muted-foreground">Réservée aux membres validés</span>
+            </span>
+            <Link
+              to="/activer"
+              className="shrink-0 rounded-lg bg-primary px-3 py-2 text-[11px] font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-95"
+            >
+              Activer mon compte
+            </Link>
+          </div>
+        )}
+
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -265,6 +369,12 @@ function MessagesPage() {
                             className={`truncate text-sm ${unread > 0 ? "font-bold text-foreground" : "font-semibold text-foreground"}`}
                           >
                             {name}
+                            {p?.badge_verified && (
+                              <BadgeCheck
+                                className="ml-1 inline h-3.5 w-3.5 text-primary"
+                                aria-label="Membre vérifié"
+                              />
+                            )}
                           </span>
                           <time
                             dateTime={r.last_message_at}
