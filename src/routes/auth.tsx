@@ -2,14 +2,15 @@ import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-r
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { Eye, EyeOff, ArrowLeft, MessageCircle, Mail, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft, MessageCircle, Mail, AlertCircle, BadgeCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AuthHero } from "@/components/AuthHero";
+import { AuthHero } from "@components/AuthHero";
 import { SubmitButton } from "@/components/SubmitButton";
 import { COUNTRIES, getCountry } from "@/components/Flags";
 import { sendWelcomeEmail } from "@/lib/member-emails.functions";
 import { passwordLogin } from "@/lib/login.functions";
+import { cleanReferralCode, initialAuthView, referralFromSearch } from "@/lib/referral";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
@@ -102,16 +103,16 @@ function AuthPage() {
   const sendWelcome = useServerFn(sendWelcomeEmail);
   const login = useServerFn(passwordLogin);
 
-  const [view, setView] = useState<View>("login");
+  // Paramètre de parrainage lu côté client (la route est ssr: false, aucun
+  // risque d'erreur d'hydratation) et conservé pendant toute la visite.
+  const [referralInput, setReferralInput] = useState(() =>
+    typeof window === "undefined" ? "" : referralFromSearch(window.location.search),
+  );
+  // Un lien de parrainage (?ref=…) ouvre directement l'onglet « Créer un compte ».
+  const [view, setView] = useState<View>(() => initialAuthView(referralInput));
   const [busy, setBusy] = useState(false);
   const [signedUpEmail, setSignedUpEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  // Paramètre de parrainage conservé pendant toute la visite
-  const [refCode] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return new URLSearchParams(window.location.search).get("ref");
-  });
 
   // Champs inscription
   const [countryCode, setCountryCode] = useState("ne");
@@ -180,6 +181,9 @@ function AuthPage() {
     }
     setBusy(true);
     const { email, password: pw, prenom, nom } = parsed.data;
+    // Code parrain nettoyé (trim + MAJUSCULES) — transmis uniquement s'il est
+    // renseigné ; il est ensuite figé côté base (profiles_protect_referral).
+    const referralCode = cleanReferralCode(referralInput);
     const { data, error: err } = await supabase.auth.signUp({
       email,
       password: pw,
@@ -189,7 +193,7 @@ function AuthPage() {
           full_name: `${prenom} ${nom}`.trim(),
           phone: `${country.dial}${digits}`,
           country: country.name,
-          ...(refCode ? { referral_code: refCode.toUpperCase() } : {}),
+          ...(referralCode ? { referral_code: referralCode } : {}),
         },
       },
     });
@@ -467,6 +471,41 @@ function AuthPage() {
                 className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
               />
 
+              <div>
+                <label
+                  htmlFor="referral"
+                  className="mb-1 block text-xs font-semibold text-muted-foreground"
+                >
+                  Code parrain (facultatif)
+                </label>
+                <input
+                  id="referral"
+                  name="referral"
+                  value={referralInput}
+                  onChange={(e) => setReferralInput(cleanReferralCode(e.target.value))}
+                  autoComplete="off"
+                  maxLength={24}
+                  placeholder="Ex. : ADS-00042"
+                  aria-describedby="referral-help"
+                  className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm font-semibold uppercase tracking-wide text-foreground placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground"
+                />
+                {referralInput ? (
+                  <p
+                    id="referral-help"
+                    aria-live="polite"
+                    className="mt-1.5 flex items-start gap-1.5 text-[11px] font-medium leading-4 text-success"
+                  >
+                    <BadgeCheck className="mt-px h-3.5 w-3.5 shrink-0" />
+                    Code parrain prêt : {referralInput} — sera pris en compte à la création du
+                    compte (non modifiable ensuite).
+                  </p>
+                ) : (
+                  <p id="referral-help" className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+                    Si un membre vous a invité, saisissez son code : il sera crédité du parrainage.
+                  </p>
+                )}
+              </div>
+
               <div className="relative">
                 <input
                   name="password"
@@ -554,7 +593,7 @@ function AuthPage() {
               <form onSubmit={handleForgot} className="mt-6 space-y-3">
                 <p className="text-sm text-muted-foreground">
                   Saisissez votre email : nous vous enverrons un lien pour choisir un nouveau mot de
-                  passe.
+n                  passe.
                 </p>
                 <input
                   name="email"
