@@ -41,7 +41,6 @@ interface ShopForm {
   category: string;
   city: string;
   district: string;
-  whatsapp: string;
   hours: string;
   logo_url: string;
   banner_url: string;
@@ -83,7 +82,6 @@ function MyShop() {
     category: shop.category ?? '',
     city: shop.city ?? '',
     district: shop.district ?? '',
-    whatsapp: shop.whatsapp ?? '',
     hours: shop.hours ?? '',
     logo_url: shop.logo_url ?? '',
     banner_url: shop.banner_url ?? '',
@@ -111,7 +109,6 @@ function MyShop() {
     category: form.category || null,
     city: form.city || null,
     district: form.district || null,
-    whatsapp: form.whatsapp || null,
     hours: form.hours || null,
     delivery_info: form.delivery_info || null,
     payment_methods: form.payment_methods.length ? form.payment_methods : null,
@@ -311,10 +308,15 @@ function MyShop() {
             {step === 2 && (
               <fieldset className="space-y-5">
                 <legend className="text-lg font-bold">Contact et images</legend>
-                <div>
-                  <label htmlFor="shop-whatsapp" className="text-sm font-medium">WhatsApp public du vendeur</label>
-                  <Input id="shop-whatsapp" type="tel" placeholder="+227…" maxLength={30} value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} className="mt-2 h-11" aria-describedby="shop-whatsapp-help" />
-                  <p id="shop-whatsapp-help" className="mt-1.5 text-xs text-muted-foreground">Ce numéro sera visible par les visiteurs. Laissez vide pour ne pas afficher de contact WhatsApp.</p>
+                <div className="rounded-lg border border-success/30 bg-success/10 p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-success">
+                    <MessageCircle className="h-4 w-4" /> Messagerie interne ADS
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    Vos clients vous contactent par la messagerie sécurisée ADS, directement depuis
+                    vos fiches produits et votre boutique : votre numéro personnel n'est jamais
+                    affiché publiquement.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="shop-hours" className="text-sm font-medium">Horaires de disponibilité</label>

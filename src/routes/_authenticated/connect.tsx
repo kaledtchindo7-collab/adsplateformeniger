@@ -18,7 +18,6 @@ interface Post {
   titre: string | null;
   contenu: string;
   prix: number | null;
-  contact: string | null;
   created_at: string;
   author?: { full_name: string | null } | null;
 }
@@ -30,7 +29,6 @@ function ConnectPage() {
   const [titre, setTitre] = useState("");
   const [contenu, setContenu] = useState("");
   const [prix, setPrix] = useState("");
-  const [contact, setContact] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Requête simple : la jointure « author:profiles!author_id » échoue en production
@@ -39,7 +37,7 @@ function ConnectPage() {
   const load = async () => {
     const { data: plain } = await supabase
       .from("ads_connect_posts")
-      .select("id,author_id,type,titre,contenu,prix,contact,created_at")
+      .select("id,author_id,type,titre,contenu,prix,created_at")
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(100);
@@ -85,7 +83,6 @@ function ConnectPage() {
       titre: titre || null,
       contenu: contenu.trim(),
       prix: prix ? Number(prix) : null,
-      contact: contact || null,
     });
     setBusy(false);
     if (error) return toast.error(error.message);
@@ -93,7 +90,6 @@ function ConnectPage() {
     setTitre("");
     setContenu("");
     setPrix("");
-    setContact("");
   }
 
   return (
@@ -130,21 +126,13 @@ function ConnectPage() {
             placeholder="Message pour la communauté…"
             className="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm min-h-20"
           />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="number"
-              value={prix}
-              onChange={(e) => setPrix(e.target.value)}
-              placeholder="Prix FCFA (opt.)"
-              className="rounded-lg bg-slate-800 px-3 py-2 text-sm"
-            />
-            <input
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="Contact WhatsApp"
-              className="rounded-lg bg-slate-800 px-3 py-2 text-sm"
-            />
-          </div>
+          <input
+            type="number"
+            value={prix}
+            onChange={(e) => setPrix(e.target.value)}
+            placeholder="Prix FCFA (facultatif)"
+            className="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm"
+          />
           <button
             disabled={busy}
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-orange-500 py-2.5 text-sm font-bold disabled:opacity-50"

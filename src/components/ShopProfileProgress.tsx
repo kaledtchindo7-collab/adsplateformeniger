@@ -1,7 +1,6 @@
 import { ArrowRight, BadgeCheck, CheckCircle2, ChevronDown, Circle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { whatsappNumber } from "@/lib/shop-policy";
 
 type Shop = {
   name?: string | null;
@@ -9,7 +8,6 @@ type Shop = {
   logo_url?: string | null;
   banner_url?: string | null;
   city?: string | null;
-  whatsapp?: string | null;
   delivery_policy?: string | null;
   verified?: boolean | null;
 };
@@ -18,7 +16,16 @@ type Step = { key: string; label: string; hint: string; done: boolean };
 
 const DESCRIPTION_MIN = 40;
 
-export function ShopProfileProgress({ shop, editTo = "/dashboard" }: { shop: Shop; editTo?: string }) {
+export function ShopProfileProgress({
+  shop,
+  productCount,
+  editTo = "/dashboard",
+}: {
+  shop: Shop;
+  /** Nombre de produits publiés par la boutique (critère de complétion). */
+  productCount?: number | null;
+  editTo?: string;
+}) {
   const descriptionLength = (shop.description ?? "").trim().length;
 
   const steps: Step[] = [
@@ -44,10 +51,11 @@ export function ShopProfileProgress({ shop, editTo = "/dashboard" }: { shop: Sho
       done: !!shop.logo_url,
     },
     {
-      key: "whatsapp",
-      label: "Numéro WhatsApp valide",
-      hint: "C'est par ce numéro que vos clients vous contactent et commandent.",
-      done: !!whatsappNumber(shop.whatsapp ?? null),
+      key: "product",
+      label: "Premier produit publié",
+      hint:
+        "Publiez au moins un produit : vos clients commandent ensuite via la messagerie interne ADS, sans exposer votre numéro.",
+      done: (productCount ?? 0) > 0,
     },
     {
       key: "city",
