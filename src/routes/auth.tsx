@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Eye, EyeOff, ArrowLeft, MessageCircle, Mail, AlertCircle, BadgeCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AuthHero } from "@components/AuthHero";
+import { AuthHero } from "@/components/AuthHero";
 import { SubmitButton } from "@/components/SubmitButton";
 import { COUNTRIES, getCountry } from "@/components/Flags";
 import { sendWelcomeEmail } from "@/lib/member-emails.functions";
@@ -593,7 +593,7 @@ function AuthPage() {
               <form onSubmit={handleForgot} className="mt-6 space-y-3">
                 <p className="text-sm text-muted-foreground">
                   Saisissez votre email : nous vous enverrons un lien pour choisir un nouveau mot de
-n                  passe.
+                  passe.
                 </p>
                 <input
                   name="email"
