@@ -152,7 +152,7 @@ function expectedFromRow(row: any, providerId: string): SaspayExpected {
 }
 
 async function saveVerification(
-  table: "saspay_payments" | "product_payments",
+  table: "saspay_payments" | "product_payments" | "formation_payments",
   id: string,
   previousRaw: any,
   providerJson: any,
@@ -353,8 +353,138 @@ export async function reconcileProductPayment(localId: string) {
   return { status: result.status, ...(result.reason ? { reason: result.reason } : {}) };
 }
 
+/** Initialize a direct SasPay formation payment (20 % platform / 80 % creator). */
+export async function startFormationSaspay(opts: {
+  formationId: string;
+  buyerId: string;
+  phone: string;
+  country?: string;
+  network?: string;
+  name?: string;
+  email?: string;
+}) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: f } = await supabaseAdmin
+    .from("formations")
+    .select("id,titre,statut,prix,prix_promo,gratuite,creator_id")
+    .eq("id", opts.formationId)
+    .maybeSingle();
+  if (!f || f.statut !== "active")
+    return { ok: false as const, error: "Formation indisponible" };
+  if (f.creator_id === opts.buyerId)
+    return { ok: false as const, error: "Vous êtes l'auteur de cette formation" };
+  if (f.gratuite)
+    return { ok: false as const, error: "Cette formation est gratuite : débloquez-la directement" };
+  const price = Math.round(Number(f.prix_promo ?? f.prix));
+  if (!(price > 0)) return { ok: false as const, error: "Prix invalide" };
+  const { data: already } = await supabaseAdmin
+    .from("formation_orders")
+    .select("formation_id")
+    .eq("user_id", opts.buyerId)
+    .eq("formation_id", f.id)
+    .eq("status", "paid")
+    .maybeSingle();
+  if (already) return { ok: false as const, error: "Vous possédez déjà cette formation" };
+
+  const country = (opts.country ?? "NE").toUpperCase();
+  const network = opts.network ?? "airtel_ne";
+  const currency = saspayCurrency(country);
+  const msisdn = normalizeMsisdn(opts.phone);
+  const expected = { amount: price, currency, country, network };
+  const { data: row, error } = await supabaseAdmin
+    .from("formation_payments")
+    .insert({
+      formation_id: f.id,
+      buyer_id: opts.buyerId,
+      phone: msisdn,
+      amount: price,
+      raw: { expected },
+    })
+    .select("id,idempotency_key,access_token")
+    .single();
+  if (error || !row) return { ok: false as const, error: "Impossible de créer le paiement" };
+  const [first, ...rest] = (opts.name || "Membre ADS").trim().split(/\s+/);
+  const r = await saspayFetch("/payments/softpay/", {
+    method: "POST",
+    idempotencyKey: row.idempotency_key,
+    body: JSON.stringify({
+      amount: `${price}.00`,
+      currency,
+      country,
+      network,
+      customer: {
+        first_name: first || "Membre",
+        last_name: rest.join(" ") || "ADS",
+        phone: `+${msisdn}`,
+        email: opts.email || `membre${msisdn}@ads-niger.com`,
+      },
+      metadata: { ads_formation_payment_id: row.id, formation_id: f.id },
+    }),
+  });
+  if (!r.ok) {
+    await supabaseAdmin
+      .from("formation_payments")
+      .update({ status: "FAILED", raw: { expected, initiation_status: r.status } })
+      .eq("id", row.id);
+    return {
+      ok: false as const,
+      error: "Le paiement n'a pas pu être initialisé. Vérifiez le réseau choisi ou réessayez.",
+    };
+  }
+  const checkoutUrl = r.json?.checkout_url || r.json?.data?.checkout_url || null;
+  await supabaseAdmin
+    .from("formation_payments")
+    .update({
+      provider_payment_id: pickId(r.json),
+      checkout_url: checkoutUrl,
+      status: pickStatus(r.json) || "PENDING",
+      raw: { expected, initiation: r.json },
+    })
+    .eq("id", row.id);
+  return {
+    ok: true as const,
+    id: row.id,
+    token: row.access_token,
+    checkoutUrl: checkoutUrl as string | null,
+  };
+}
+
+/** Complete a formation enrollment only after exact provider verification. */
+export async function reconcileFormationPayment(localId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: p } = await supabaseAdmin
+    .from("formation_payments")
+    .select("*")
+    .eq("id", localId)
+    .maybeSingle();
+  if (!p) return { status: "NOT_FOUND" };
+  if (p.paid_at) return { status: "SUCCESS" };
+  if (!p.provider_payment_id) return { status: p.status };
+  const r = await saspayFetch(`/payments/${encodeURIComponent(p.provider_payment_id)}/verify/`, {
+    method: "GET",
+  });
+  if (!r.ok) return { status: p.status };
+  const result = validateSaspaySuccess(r.json, expectedFromRow(p, String(p.provider_payment_id)));
+  if (result.ok) {
+    const { error } = await supabaseAdmin.rpc("complete_formation_payment", { _id: localId });
+    if (error) {
+      console.error("SasPay formation completion failed");
+      return { status: "CREDIT_ERROR" };
+    }
+    await saveVerification("formation_payments", localId, p.raw, r.json, "SUCCESS");
+    return { status: "SUCCESS" };
+  }
+  if (
+    result.status === "VERIFICATION_FAILED" ||
+    ["FAILED", "CANCELLED", "EXPIRED", "REJECTED"].includes(result.status)
+  ) {
+    await saveVerification("formation_payments", localId, p.raw, r.json, result.status);
+  }
+  return { status: result.status, ...(result.reason ? { reason: result.reason } : {}) };
+}
+
 export async function confirmPaymentOtp(
-  table: "saspay_payments" | "product_payments",
+  table: "saspay_payments" | "product_payments" | "formation_payments",
   localId: string,
   otp: string,
 ) {
@@ -388,7 +518,7 @@ export async function confirmPaymentOtp(
 }
 
 export async function retryPayment(
-  table: "saspay_payments" | "product_payments",
+  table: "saspay_payments" | "product_payments" | "formation_payments",
   localId: string,
   method: string,
 ) {

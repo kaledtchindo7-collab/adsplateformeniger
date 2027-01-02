@@ -79,7 +79,7 @@ export function SaspayCard() {
   return (
     <div className="mt-6 rounded-2xl border border-primary/40 bg-card p-5">
       <div className="flex items-center gap-2 font-bold"><Smartphone className="h-5 w-5 text-primary" /> Dépôt Mobile Money · SasPay</div>
-      <p className="mt-1 text-xs text-muted-foreground">Les pays et opérateurs proposés proviennent de votre compte SasPay.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Seuls les pays et opérateurs réellement actifs sur ADS sont proposés.</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {QUICK.map((q) => (
           <button key={q} type="button" onClick={() => setAmount(q)}

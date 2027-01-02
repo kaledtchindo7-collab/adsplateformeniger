@@ -30,6 +30,15 @@ function rowsOf(json: any): any[] {
   return [];
 }
 
+/**
+ * Zones de paiement réellement actives sur ADS : le catalogue SasPay peut
+ * couvrir d'autres pays (Cameroun, Tchad…), mais la plateforme n'opère
+ * aujourd'hui qu'au Niger (support, livraison, validation). Seuls les pays et
+ * opérateurs listés ici sont proposés — étendre cette liste à l'ouverture
+ * d'une nouvelle zone.
+ */
+const ACTIVE_PAYMENT_COUNTRIES = new Set(["NE"]);
+
 /** Public, sanitized catalog: no merchant balance, credential or private rate is returned. */
 export const getSaspayPaymentOptions = createServerFn({ method: "GET" }).handler(async () => {
   const { saspayFetch } = await import("./saspay.server");
@@ -49,7 +58,7 @@ export const getSaspayPaymentOptions = createServerFn({ method: "GET" }).handler
             : "XOF"),
       ).toUpperCase(),
     }))
-    .filter((c) => /^[A-Z]{2}$/.test(c.code));
+    .filter((c) => /^[A-Z]{2}$/.test(c.code) && ACTIVE_PAYMENT_COUNTRIES.has(c.code));
   const methods = rowsOf(ratesResponse.json)
     .map((m) => {
       const country =
@@ -65,7 +74,13 @@ export const getSaspayPaymentOptions = createServerFn({ method: "GET" }).handler
         active: m.is_active !== false && m.active !== false,
       };
     })
-    .filter((m) => /^[a-z0-9_]{2,50}$/.test(m.id) && /^[A-Z]{2}$/.test(m.country) && m.active)
+    .filter(
+      (m) =>
+        /^[a-z0-9_]{2,50}$/.test(m.id) &&
+        /^[A-Z]{2}$/.test(m.country) &&
+        m.active &&
+        ACTIVE_PAYMENT_COUNTRIES.has(m.country),
+    )
     .map(({ id, label, country }) => ({ id, label, country }));
   if (!methods.some((m) => m.id === "airtel_ne" && m.country === "NE")) {
     methods.unshift({ id: "airtel_ne", label: "Airtel Money", country: "NE" });

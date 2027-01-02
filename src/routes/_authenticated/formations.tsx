@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, Sparkles, Lock, PlayCircle } from "lucide-react";
+import { Clock, Sparkles, Lock, PlayCircle, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
+import { FormationPayPanel } from "@/components/FormationPayPanel";
 import { fmtFcfa } from "@/lib/format";
 import { notifyFormationOrder } from "@/lib/telegram.functions";
 
@@ -53,6 +54,7 @@ function FormationsPage() {
   const [rows, setRows] = useState<Formation[] | null>(null);
   const [owned, setOwned] = useState<Set<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [momoFor, setMomoFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -227,14 +229,35 @@ function FormationsPage() {
                           {owned.has(f.id) ? "Reprendre la formation" : "Commencer"}
                         </Link>
                       ) : (
-                        <SubmitButton
-                          busy={busyId === f.id}
-                          onClick={() => void buy(f)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-                        >
-                          <Lock className="h-4 w-4" />
-                          Débloquer pour {fmtFcfa(price)}
-                        </SubmitButton>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <SubmitButton
+                            busy={busyId === f.id}
+                            onClick={() => void buy(f)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                          >
+                            <Lock className="h-4 w-4" />
+                            Débloquer pour {fmtFcfa(price)}
+                          </SubmitButton>
+                          <button
+                            type="button"
+                            onClick={() => setMomoFor(momoFor === f.id ? null : f.id)}
+                            aria-expanded={momoFor === f.id}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-xs font-bold transition hover:bg-accent active:scale-95"
+                          >
+                            <Smartphone className="h-4 w-4" />
+                            Mobile Money
+                          </button>
+                        </div>
+                      )}
+                      {momoFor === f.id && !hasAccess && (
+                        <FormationPayPanel
+                          formationId={f.id}
+                          price={price}
+                          onPaid={() => {
+                            void load();
+                            navigate({ to: "/cours/$id", params: { id: f.id } });
+                          }}
+                        />
                       )}
                     </div>
                   </div>

@@ -9,11 +9,12 @@
  *
  * Principe : ne JAMAIS créditer sur la seule foi du corps du webhook — la
  * signature est vérifiée puis le paiement est re-vérifié auprès de SasPay via
- * `reconcileSaspayPayment` / `reconcileProductPayment`.
+ * `reconcileSaspayPayment` / `reconcileProductPayment` /
+ * `reconcileFormationPayment`.
  *
  * Notification Telegram (meilleure effort, jamais bloquante) lorsque le
- * rapprochement confirme un paiement : recharge du portefeuille ou commande
- * produit payée.
+ * rapprochement confirme un paiement : recharge du portefeuille, commande
+ * produit payée ou formation débloquée en Mobile Money.
  */
 
 export async function handleSaspayWebhook(request: Request): Promise<Response> {
@@ -71,6 +72,25 @@ export async function handleSaspayWebhook(request: Request): Promise<Response> {
       const { sendTelegramNotification } = await import("@/lib/telegram.server");
       void sendTelegramNotification(
         `[ADS] Commande payée (produit numérique)\nMontant : ${Number((pr as any).amount ?? 0).toLocaleString("fr-FR")} FCFA\nProduit : ${(pr as any).product_id ?? "n/a"}`,
+      );
+    }
+    return Response.json({ ok: true, status: res.status });
+  }
+
+  // 2b) Paiement formation (Mobile Money — 80 % créateur / 20 % plateforme)
+  const { reconcileFormationPayment } = await import("@/lib/saspay.server");
+  const formationHint = payload?.metadata?.ads_formation_payment_id;
+  let fq = supabaseAdmin.from("formation_payments" as any).select("id,amount,formation_id");
+  fq = providerId
+    ? fq.eq("provider_payment_id", providerId)
+    : fq.eq("id", formationHint ?? "00000000-0000-0000-0000-000000000000");
+  const { data: fr } = await fq.maybeSingle();
+  if (fr) {
+    const res = await reconcileFormationPayment((fr as any).id);
+    if (res.status === "SUCCESS") {
+      const { sendTelegramNotification } = await import("@/lib/telegram.server");
+      void sendTelegramNotification(
+        `[ADS] Formation payée (Mobile Money)\nMontant : ${Number((fr as any).amount ?? 0).toLocaleString("fr-FR")} FCFA\nFormation : ${(fr as any).formation_id ?? "n/a"}`,
       );
     }
     return Response.json({ ok: true, status: res.status });
