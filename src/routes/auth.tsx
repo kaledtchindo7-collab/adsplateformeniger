@@ -11,6 +11,7 @@ import { COUNTRIES, getCountry } from "@/components/Flags";
 import { sendWelcomeEmail } from "@/lib/member-emails.functions";
 import { passwordLogin } from "@/lib/login.functions";
 import { cleanReferralCode, initialAuthView, referralFromSearch } from "@/lib/referral";
+import { normalizePhoneE164 } from "@/lib/phone";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
@@ -175,11 +176,27 @@ function AuthPage() {
       );
       return;
     }
+    // Normalisation E.164 systématique (indicatif + chiffres, ex. +227XXXXXXXX)
+    // — identique à la fonction SQL normalize_phone de la migration 0025.
+    const phoneE164 = normalizePhoneE164(`${country.dial}${digits}`);
+    if (!phoneE164) {
+      setError("Numéro de téléphone invalide. Utilisez uniquement des chiffres.");
+      return;
+    }
     if (!terms) {
       setError("Cochez la case d'acceptation des conditions pour continuer.");
       return;
     }
     setBusy(true);
+    // Unicité contrôlée AVANT le signUp : la RPC ne renvoie qu'un booléen
+    // (jamais l'email ni le nom du compte existant) ; l'index unique en base
+    // couvre aussi le cas d'une inscription simultanée.
+    const { data: taken } = await supabase.rpc("is_phone_taken", { _phone: phoneE164 });
+    if (taken) {
+      setBusy(false);
+      setError("Ce numéro est déjà associé à un compte ADS. Connectez-vous ou utilisez un autre numéro.");
+      return;
+    }
     const { email, password: pw, prenom, nom } = parsed.data;
     // Code parrain nettoyé (trim + MAJUSCULES) — transmis uniquement s'il est
     // renseigné ; il est ensuite figé côté base (profiles_protect_referral).
@@ -191,7 +208,7 @@ function AuthPage() {
         emailRedirectTo: window.location.origin,
         data: {
           full_name: `${prenom} ${nom}`.trim(),
-          phone: `${country.dial}${digits}`,
+          phone: phoneE164,
           country: country.name,
           ...(referralCode ? { referral_code: referralCode } : {}),
         },
@@ -199,7 +216,12 @@ function AuthPage() {
     });
     setBusy(false);
     if (err) {
-      setError(frenchAuthError(err.message));
+      const duplicatePhone = /duplicate key|unique|profiles_phone/i.test(err.message);
+      setError(
+        duplicatePhone
+          ? "Ce numéro est déjà associé à un compte ADS. Connectez-vous ou utilisez un autre numéro."
+          : frenchAuthError(err.message),
+      );
       return;
     }
     if (data.session) {
