@@ -563,6 +563,7 @@ export type Database = {
           deleted_by: string | null
           id: string
           image_path: string | null
+          reply_to_message_id: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -573,6 +574,7 @@ export type Database = {
           deleted_by?: string | null
           id?: string
           image_path?: string | null
+          reply_to_message_id?: string | null
           sender_id: string
         }
         Update: {
@@ -582,6 +584,7 @@ export type Database = {
           deleted_by?: string | null
           id?: string
           image_path?: string | null
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -590,6 +593,13 @@ export type Database = {
             columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "community_messages"
             referencedColumns: ["id"]
           },
           {
@@ -663,6 +673,131 @@ export type Database = {
             foreignKeyName: "community_reports_reporter_id_fkey"
             columns: ["reporter_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
+      community_charter: {
+        Row: {
+          accepted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_charter_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
+      community_pins: {
+        Row: {
+          created_at: string
+          message_id: string
+          pinned_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          pinned_by: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          pinned_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_pins_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "community_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_pins_pinned_by_fkey"
+            columns: ["pinned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
+      community_settings: {
+        Row: {
+          announcements_only: boolean
+          id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          announcements_only?: boolean
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          announcements_only?: boolean
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      },
+      community_suspensions: {
+        Row: {
+          reason: string | null
+          suspended_at: string
+          suspended_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          reason?: string | null
+          suspended_at?: string
+          suspended_by: string
+          user_id: string
+        }
+        Update: {
+          reason?: string | null
+          suspended_at?: string
+          suspended_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_suspensions_suspended_by_fkey"
+            columns: ["suspended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_suspensions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2875,6 +3010,10 @@ export type Database = {
         Args: { _delivery?: Json; _items: Json }
         Returns: Json
       }
+      count_my_community_unread: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       count_my_unread_messages: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2938,6 +3077,10 @@ export type Database = {
       }
       get_public_member_profiles: { Args: { _ids: string[] }; Returns: Json }
       get_member_public_profiles: { Args: { _ids: string[] }; Returns: Json }
+      get_community_member_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       increment_product_view: { Args: { _id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_phone_taken: { Args: { _phone: string }; Returns: boolean }
