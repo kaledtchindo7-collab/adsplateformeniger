@@ -131,14 +131,8 @@ export const decideIdentityVerification = createServerFn({ method: "POST" })
 export const getAdminAlerts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
-    const isAdmin = (roles ?? []).some(
-      (r: { role: string }) => r.role === "admin" || r.role === "super_admin",
-    );
-    if (!isAdmin) throw new Error("Réservé aux administrateurs");
+    const { requireAdminRole } = await import("@/lib/admin-guard");
+    await requireAdminRole(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("admin_alerts")
       .select("id,kind,title,body,created_at")

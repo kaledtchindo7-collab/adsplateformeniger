@@ -4,16 +4,10 @@
  * À utiliser dans un `.handler` derrière le middleware requireSupabaseAuth.
  */
 export async function requireAdminRole(
-  supabase: { from: (t: string) => any },
+  supabase: { rpc: (name: "is_admin", args: { _user_id: string }) => any },
   userId: string,
 ): Promise<void> {
-  const { data: roles, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId);
+  const { data: isAdmin, error } = await supabase.rpc("is_admin", { _user_id: userId });
   if (error) throw new Error("Vérification du rôle impossible");
-  const isAdmin = (roles ?? []).some(
-    (r: { role: string }) => r.role === "admin" || r.role === "super_admin",
-  );
-  if (!isAdmin) throw new Error("Réservé aux administrateurs");
+  if (isAdmin !== true) throw new Error("Accès admin : rôle et double authentification requis");
 }

@@ -21,6 +21,7 @@ import { Route as StoreRouteImport } from './routes/store'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedActiverRouteImport } from './routes/_authenticated/activer'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
+import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenticated/admin-access'
 import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
 import { Route as AuthenticatedCarteRouteImport } from './routes/_authenticated/carte'
 import { Route as AuthenticatedCommandesVendeurRouteImport } from './routes/_authenticated/commandes-vendeur'
@@ -129,6 +130,12 @@ const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminAccessRoute =
+  AuthenticatedAdminAccessRouteImport.update({
+    id: '/admin-access',
+    path: '/admin-access',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAssistantRoute = AuthenticatedAssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
@@ -392,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/activer': typeof AuthenticatedActiverRoute
+  '/admin-access': typeof AuthenticatedAdminAccessRoute
   '/assistant': typeof AuthenticatedAssistantRoute
   '/carte': typeof AuthenticatedCarteRoute
   '/commandes-vendeur': typeof AuthenticatedCommandesVendeurRoute
@@ -451,6 +459,7 @@ export interface FileRoutesByTo {
   '/store': typeof StoreRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/activer': typeof AuthenticatedActiverRoute
+  '/admin-access': typeof AuthenticatedAdminAccessRoute
   '/assistant': typeof AuthenticatedAssistantRoute
   '/carte': typeof AuthenticatedCarteRoute
   '/commandes-vendeur': typeof AuthenticatedCommandesVendeurRoute
@@ -513,6 +522,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/activer': typeof AuthenticatedActiverRoute
+  '/_authenticated/admin-access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRoute
   '/_authenticated/carte': typeof AuthenticatedCarteRoute
   '/_authenticated/commandes-vendeur': typeof AuthenticatedCommandesVendeurRoute
@@ -575,6 +585,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/.well-known/oauth-protected-resource'
     | '/activer'
+    | '/admin-access'
     | '/assistant'
     | '/carte'
     | '/commandes-vendeur'
@@ -634,6 +645,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/.well-known/oauth-protected-resource'
     | '/activer'
+    | '/admin-access'
     | '/assistant'
     | '/carte'
     | '/commandes-vendeur'
@@ -695,6 +707,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/activer'
+    | '/_authenticated/admin-access'
     | '/_authenticated/assistant'
     | '/_authenticated/carte'
     | '/_authenticated/commandes-vendeur'
@@ -847,6 +860,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin-access': {
+      id: '/_authenticated/admin-access'
+      path: '/admin-access'
+      fullPath: '/admin-access'
+      preLoaderRoute: typeof AuthenticatedAdminAccessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/assistant': {
@@ -1239,6 +1259,7 @@ const AuthenticatedMessagesRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
   AuthenticatedActiverRoute: typeof AuthenticatedActiverRoute
+  AuthenticatedAdminAccessRoute: typeof AuthenticatedAdminAccessRoute
   AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRoute
   AuthenticatedCarteRoute: typeof AuthenticatedCarteRoute
   AuthenticatedCommandesVendeurRoute: typeof AuthenticatedCommandesVendeurRoute
@@ -1269,6 +1290,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
   AuthenticatedActiverRoute: AuthenticatedActiverRoute,
+  AuthenticatedAdminAccessRoute: AuthenticatedAdminAccessRoute,
   AuthenticatedAssistantRoute: AuthenticatedAssistantRoute,
   AuthenticatedCarteRoute: AuthenticatedCarteRoute,
   AuthenticatedCommandesVendeurRoute: AuthenticatedCommandesVendeurRoute,

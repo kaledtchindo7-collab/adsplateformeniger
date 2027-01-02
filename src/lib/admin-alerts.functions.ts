@@ -1,18 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAdminRole } from "@/lib/admin-guard";
 
 /** Alerte « nouvelle connexion admin » — envoyée hors de l'app (email / WhatsApp admin). */
 export const recordAdminLoginAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
-    if (!((roles ?? []).some((r: { role: string }) => r.role === "admin" || r.role === "super_admin"))) {
-      return { ok: false };
-    }
+    await requireAdminRole(context.supabase, context.userId);
     const { sendAdminAlert } = await import("@/lib/admin-alerts.server");
     await sendAdminAlert({
       kind: "admin_login",
@@ -53,13 +48,7 @@ export const recordManualBalanceAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => balanceSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
-    if (!((roles ?? []).some((r: { role: string }) => r.role === "admin" || r.role === "super_admin"))) {
-      throw new Error("Réservé aux administrateurs");
-    }
+    await requireAdminRole(context.supabase, context.userId);
     const { sendAdminAlert } = await import("@/lib/admin-alerts.server");
     await sendAdminAlert({
       kind: "manual_balance",

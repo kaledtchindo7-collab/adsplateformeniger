@@ -9,6 +9,7 @@ import { AuthHero } from "@/components/AuthHero";
 import { SubmitButton } from "@/components/SubmitButton";
 import { COUNTRIES, getCountry } from "@/components/Flags";
 import { sendWelcomeEmail } from "@/lib/member-emails.functions";
+import { passwordLogin } from "@/lib/login.functions";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
@@ -99,6 +100,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const sendWelcome = useServerFn(sendWelcomeEmail);
+  const login = useServerFn(passwordLogin);
 
   const [view, setView] = useState<View>("login");
   const [busy, setBusy] = useState(false);
@@ -143,13 +145,15 @@ function AuthPage() {
       return;
     }
     setBusy(true);
-    const { error: err } = await supabase.auth.signInWithPassword(parsed.data);
-    setBusy(false);
-    if (err) {
-      setError(frenchAuthError(err.message));
-      return;
-    }
-    navigate({ to: "/dashboard" });
+    try {
+      const result = await login({ data: parsed.data });
+      if (!result.ok) { setError(result.message); return; }
+      const { error: err } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
+      if (err) { setError(frenchAuthError(err.message)); return; }
+      await navigate({ to: "/dashboard" });
+    } catch {
+      setError("Connexion indisponible. Réessayez dans quelques instants.");
+    } finally { setBusy(false); }
   }
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
@@ -327,6 +331,7 @@ function AuthPage() {
             <form onSubmit={handleLogin} className="mt-5 space-y-3">
               <input
                 name="email"
+                aria-label="Email"
                 type="email"
                 required
                 autoComplete="email"
@@ -336,6 +341,7 @@ function AuthPage() {
               <div className="relative">
                 <input
                   name="password"
+                  aria-label="Mot de passe"
                   type={showPassword ? "text" : "password"}
                   required
                   autoComplete="current-password"
