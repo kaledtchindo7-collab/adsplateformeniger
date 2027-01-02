@@ -35,6 +35,7 @@ interface Product {
   views_count: number;
   category: string | null;
   product_type: string | null;
+  stock_qty: number | null;
 }
 interface Review {
   id: string;
@@ -52,7 +53,7 @@ interface Question {
 }
 
 const COLUMNS =
-  "id,title,description,price,image_url,images,seller_id,sales_count,views_count,category,product_type";
+  "id,title,description,price,image_url,images,seller_id,sales_count,views_count,category,product_type,stock_qty";
 
 export const Route = createFileRoute("/produits/$id")({
   loader: async ({ params }) => {
@@ -320,7 +321,11 @@ function ProductView({ p }: { p: Product }) {
               />
             </div>
             <div className="mt-6">
-              <BuyPanel product={p} onPaid={loadSocial} />
+              <BuyPanel
+                product={p}
+                shop={shop ? { id: shop.id, name: shop.name } : undefined}
+                onPaid={loadSocial}
+              />
             </div>
 
             {/* Carte boutique : sous l'article et le bouton d'achat */}

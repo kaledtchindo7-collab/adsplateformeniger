@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, Wallet, Smartphone, Download } from "lucide-react";
+import { Loader2, Wallet, Smartphone, Download, PackageX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -16,6 +16,7 @@ import { sendSaleEmails } from "@/lib/member-emails.functions";
 import { getProductDownload } from "@/lib/downloads.functions";
 import { useSaspayOptions } from "@/hooks/use-saspay-options";
 import { ChatButton } from "@/components/ChatButton";
+import { AddToCartButton } from "@/components/AddToCartButton";
 
 interface P {
   id: string;
@@ -23,6 +24,7 @@ interface P {
   price: number;
   seller_id: string;
   product_type?: string | null;
+  stock_qty?: number | null;
 }
 const CITIES = ["Niamey", "Zinder", "Maradi", "Tahoua", "Agadez", "Dosso", "Tillabéri", "Diffa"];
 export const deliveryFee = (city: string) => (city.trim().toLowerCase() === "niamey" ? 1000 : 2500);
@@ -30,7 +32,16 @@ type Pending = { id: string; token: string; checkoutUrl?: string | null };
 
 const key = (id: string) => `ads_pay_${id}`;
 
-export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void }) {
+export function BuyPanel({
+  product,
+  shop,
+  onPaid,
+}: {
+  product: P;
+  /** Boutique du vendeur (regroupement du panier par vendeur). */
+  shop?: { id: string; name: string };
+  onPaid?: () => void;
+}) {
   const { user } = useAuth();
   const startGuest = useServerFn(startGuestProductPayment);
   const startMember = useServerFn(startMemberProductPayment);
@@ -233,6 +244,8 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
       </div>
     );
 
+  // Panier intelligent : ajouter au panier / ajuster la quantité sans payer tout de suite.
+
   if (owned || status === "SUCCESS") {
     return (
       <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3">
@@ -347,8 +360,43 @@ export function BuyPanel({ product, onPaid }: { product: P; onPaid?: () => void 
     );
   }
 
+  // Rupture de stock : aucune proposition d'achat, on invite à revenir plus tard.
+  if (product.stock_qty != null && product.stock_qty <= 0) {
+    return (
+      <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-amber-500">
+          <PackageX className="h-4 w-4" /> Rupture de stock
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Ce produit est momentanément épuisé. Revenez plus tard ou demandez au vendeur quand il
+          sera de nouveau disponible.
+        </p>
+        <ChatButton
+          otherUserId={product.seller_id}
+          productId={product.id}
+          label="Demander au vendeur"
+          className="w-full py-2.5"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-xl border border-border p-4 space-y-3">
+      {/* Panier intelligent : regroupé par vendeur dans « Mon panier » */}
+      <AddToCartButton
+        full
+        product={{
+          id: product.id,
+          title: product.title,
+          price: Number(product.price),
+          product_type: product.product_type,
+          stock_qty: product.stock_qty ?? null,
+          seller_id: product.seller_id,
+          shop_id: shop?.id ?? null,
+          shop_name: shop?.name ?? null,
+        }}
+      />
       {physical && (
         <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
           <div className="text-sm font-bold">Détails de livraison</div>

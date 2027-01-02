@@ -18,6 +18,7 @@ export function ChatButton({
   shopId,
   label = "Discuter avec le vendeur",
   variant = "full",
+  compact = false,
   className = "",
   title,
 }: {
@@ -26,6 +27,8 @@ export function ChatButton({
   shopId?: string | null;
   label?: string;
   variant?: "full" | "icon";
+  /** Version resserrée pour les en-têtes de carte (panier groupé par vendeur). */
+  compact?: boolean;
   className?: string;
   title?: string;
 }) {
@@ -72,7 +75,9 @@ export function ChatButton({
       type="button"
       onClick={() => void open()}
       disabled={busy || !otherUserId}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-95 disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-95 disabled:opacity-50 ${
+        compact ? "px-3 py-2 text-xs" : "px-4 py-2.5 text-sm"
+      } ${className}`}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
       {label}

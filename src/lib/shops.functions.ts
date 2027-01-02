@@ -5,8 +5,15 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { belongsToShop, whatsappNumber } from "./shop-policy";
 
-const SHOP_COLUMNS =
-  "id,slug,name,description,owner_id,whatsapp,city,logo_url,featured,status,banner_url,category,district,hours,delivery_info,payment_methods,return_policy";
+/**
+ * Colonnes lisibles publiquement (visiteurs anon) : AUCUN numéro WhatsApp ni
+ * donnée privée du vendeur — les échanges passent par la messagerie interne.
+ */
+const SHOP_PUBLIC_COLUMNS =
+  "id,slug,name,description,owner_id,city,logo_url,featured,status,banner_url,category,district,hours,delivery_info,payment_methods,return_policy";
+
+/** Colonnes réservées au propriétaire connecté (dont son contact WhatsApp). */
+const SHOP_OWNER_COLUMNS = `${SHOP_PUBLIC_COLUMNS},whatsapp,rejection_reason,submitted_at`;
 
 export const getPublicCatalog = createServerFn({ method: "GET" }).handler(async () => {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -27,14 +34,14 @@ export const getPublicCatalog = createServerFn({ method: "GET" }).handler(async 
   const [shops, products] = await Promise.all([
     client
       .from("boutiques")
-      .select(SHOP_COLUMNS)
+      .select(SHOP_PUBLIC_COLUMNS)
       .eq("active", true)
       .eq("status", "approved")
       .order("sort_order"),
     client
       .from("products_publics")
       .select(
-        "id,title,price,image_url,boutique_id,seller_id,category,product_type,featured,sales_count",
+        "id,title,price,image_url,boutique_id,seller_id,category,product_type,featured,sales_count,stock_qty",
       )
       .order("created_at", { ascending: false }),
   ]);
@@ -62,7 +69,7 @@ export const getMyShop = createServerFn({ method: "GET" })
     if (ensureError || !id) throw new Error("Boutique indisponible");
     const { data, error } = await context.supabase
       .from("boutiques")
-      .select(`${SHOP_COLUMNS},rejection_reason,submitted_at`)
+      .select(SHOP_OWNER_COLUMNS)
       .eq("id", id)
       .eq("owner_id", context.userId)
       .single();

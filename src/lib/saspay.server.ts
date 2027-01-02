@@ -233,11 +233,15 @@ export async function startProductSaspay(opts: {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: prod } = await supabaseAdmin
     .from("products")
-    .select("id,title,price,status,seller_id,product_type")
+    .select("id,title,price,status,seller_id,product_type,stock_qty")
     .eq("id", opts.productId)
     .maybeSingle();
   if (!prod || prod.status !== "active")
     return { ok: false as const, error: "Produit indisponible" };
+  // Rupture de stock : aucun paiement n'est initié (vérifié à nouveau
+  // côté base à la confirmation de la vente).
+  if (prod.stock_qty != null && prod.stock_qty <= 0)
+    return { ok: false as const, error: "Rupture de stock pour ce produit" };
   if (opts.buyerId && prod.seller_id === opts.buyerId)
     return { ok: false as const, error: "Impossible d'acheter votre propre produit" };
   const physical = prod.product_type === "physical";

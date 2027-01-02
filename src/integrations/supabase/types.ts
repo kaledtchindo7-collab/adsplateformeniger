@@ -1542,6 +1542,7 @@ export type Database = {
           seller_id: string
           slug: string | null
           status: Database["public"]["Enums"]["product_status"]
+          stock_qty: number | null
           title: string
           updated_at: string
           views_count: number
@@ -1566,6 +1567,7 @@ export type Database = {
           seller_id: string
           slug?: string | null
           status?: Database["public"]["Enums"]["product_status"]
+          stock_qty?: number | null
           title: string
           updated_at?: string
           views_count?: number
@@ -1589,6 +1591,7 @@ export type Database = {
           seller_id?: string
           slug?: string | null
           status?: Database["public"]["Enums"]["product_status"]
+          stock_qty?: number | null
           title?: string
           updated_at?: string
           views_count?: number
@@ -2505,6 +2508,7 @@ export type Database = {
           seller_id: string | null
           slug: string | null
           status: Database["public"]["Enums"]["product_status"] | null
+          stock_qty: number | null
           title: string | null
           updated_at: string | null
           views_count: number | null
@@ -2656,6 +2660,10 @@ export type Database = {
         Args: { _id: string; _provider_id: string; _verification: Json }
         Returns: Json
       }
+      checkout_cart: {
+        Args: { _delivery?: Json; _items: Json }
+        Returns: Json
+      }
       count_my_unread_messages: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2717,6 +2725,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      get_public_member_profiles: { Args: { _ids: string[] }; Returns: Json }
       increment_product_view: { Args: { _id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       lookup_ads_member: { Args: { _identifier: string }; Returns: Json }

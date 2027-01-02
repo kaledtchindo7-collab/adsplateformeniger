@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { getPublicCatalog } from "@/lib/shops.functions";
 import { ChatButton } from "@/components/ChatButton";
+import { AddToCartButton } from "@/components/AddToCartButton";
 
 type Catalog = Awaited<ReturnType<typeof getPublicCatalog>>;
 export type CatalogProduct = Catalog["products"][number];
@@ -91,7 +92,7 @@ export function ProductTile({ product: p, shop }: { product: CatalogProduct; sho
             <span className="text-xs font-semibold">FCFA</span>
           </p>
           {shop && (
-            <p className="flex min-w-0 items-center gap-1 pb-0.5 pr-12 text-[11px] leading-4 text-muted-foreground">
+            <p className="flex min-w-0 items-center gap-1 pb-0.5 text-[11px] leading-4 text-muted-foreground">
               <Store className="h-3 w-3 shrink-0" />
               <span className="truncate">
                 {shop.name}
@@ -101,17 +102,32 @@ export function ProductTile({ product: p, shop }: { product: CatalogProduct; sho
           )}
         </div>
       </Link>
-      {/* Chat interne ADS : discuter avec le vendeur du produit */}
-      {shop?.owner_id && (
-        <ChatButton
-          variant="icon"
-          otherUserId={shop.owner_id}
-          productId={p.id}
-          shopId={shop.id}
-          label="Discuter avec le vendeur"
-          className="absolute bottom-2.5 right-2.5 z-10"
+      {/* Panier intelligent + chat interne ADS sur chaque carte produit */}
+      <div className="flex items-center gap-1.5 p-2.5 pt-0 sm:p-3 sm:pt-0">
+        <AddToCartButton
+          className="min-w-0 flex-1"
+          product={{
+            id: p.id,
+            title: p.title ?? "",
+            price: Number(p.price ?? 0),
+            image_url: p.image_url,
+            product_type: p.product_type,
+            stock_qty: p.stock_qty ?? null,
+            seller_id: p.seller_id ?? "",
+            shop_id: shop?.id ?? p.boutique_id ?? null,
+            shop_name: shop?.name ?? null,
+          }}
         />
-      )}
+        {shop?.owner_id && (
+          <ChatButton
+            variant="icon"
+            otherUserId={shop.owner_id}
+            productId={p.id}
+            shopId={shop.id}
+            label="Discuter avec le vendeur"
+          />
+        )}
+      </div>
     </article>
   );
 }

@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Menu, MessageCircle, X, Shield, Loader2 } from "lucide-react";
+import { Menu, MessageCircle, ShoppingCart, X, Shield, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
+import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationsBell } from "@/components/NotificationsBell";
 
@@ -33,6 +34,38 @@ function MessagesLink({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       )}
     </Link>
+  );
+}
+
+/** Icône panier avec badge : SOMME des quantités choisies (9+ au-delà de 9). */
+function CartLink({ onNavigate }: { onNavigate?: () => void }) {
+  const { count } = useCart();
+  return (
+    <Link
+      to="/panier"
+      onClick={onNavigate}
+      className="relative grid h-10 w-10 place-items-center rounded-lg text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
+      aria-label={count > 0 ? `Panier, ${count} article${count > 1 ? "s" : ""}` : "Panier"}
+      title="Mon panier"
+    >
+      <ShoppingCart className="h-5 w-5" />
+      {count > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
+          {count > 9 ? "9+" : count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** Badge discret du nombre d'articles pour le lien panier du menu mobile. */
+function CartCountBadge() {
+  const { count } = useCart();
+  if (count <= 0) return null;
+  return (
+    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
+      {count > 9 ? "9+" : count}
+    </span>
   );
 }
 
@@ -85,6 +118,7 @@ export function Header() {
               <Shield className="h-4 w-4" /> Admin
             </Link>
           )}
+          <CartLink />
           {user && <MessagesLink />}
           {user ? (
             <>
@@ -150,6 +184,16 @@ export function Header() {
                 <Shield className="h-4 w-4" /> Admin
               </Link>
             )}
+            <Link
+              to="/panier"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 text-sm font-medium hover:bg-accent"
+            >
+              <span className="inline-flex items-center gap-2">
+                <ShoppingCart className="h-4 w-4" /> Mon panier
+              </span>
+              <CartCountBadge />
+            </Link>
             {user ? (
               <>
                 <Link

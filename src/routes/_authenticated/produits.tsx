@@ -48,7 +48,7 @@ function MyProductsPage() {
   const [boutiques, setBoutiques] = useState<Boutique[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
+  const [form, setForm] = useState({ title: "", description: "", price: "", stock: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -130,16 +130,19 @@ function MyProductsPage() {
       }
       const { data: bid, error: be } = await supabase.rpc("ensure_my_boutique");
       if (be || !bid) throw be ?? new Error("Boutique indisponible");
+      const stockQty = form.stock.trim() === "" ? null : Math.max(0, Math.floor(Number(form.stock)));
+      if (form.stock.trim() !== "" && !Number.isFinite(stockQty)) throw new Error("Stock invalide");
       const { data: created, error } = await supabase.from("products").insert({
         seller_id: user.id, boutique_id: bid, category: form.category, title: form.title.trim(),
         description: form.description, price: Number(form.price), image_url: photos[0] ?? null, images: photos,
         delegated_commission_pct: Number(form.delegated_commission_pct) || 10, status: "active", product_type: form.product_type,
+        stock_qty: stockQty,
       }).select("id").single();
       if (error || !created) throw error ?? new Error("Publication impossible");
       newProductId = created.id;
       if (uploadedPath) await attachDigitalFile({ data: { productId: created.id, path: uploadedPath } });
       toast.success("Produit publié dans votre boutique");
-      setForm({ title: "", description: "", price: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
+      setForm({ title: "", description: "", price: "", stock: "", category: "Autre", delegated_commission_pct: "10", product_type: "digital" });
       setPhotos([]); setDigitalFile(null); setShowForm(false); await load();
     } catch (error) {
       if (newProductId) await supabase.from("products").delete().eq("id", newProductId).eq("seller_id", user.id);
@@ -193,6 +196,15 @@ function MyProductsPage() {
             className="rounded-md border border-input bg-background px-3 py-2 text-sm">
             {["Mode & Beauté","Téléphones & Électronique","Alimentation","Maison","Formations & E-books","Services","Artisanat","Autre"].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
+          <div>
+            <input type="number" min="0" placeholder="Stock (vide = illimité)" value={form.stock}
+              onChange={(e) => setForm({ ...form, stock: e.target.value })}
+              aria-label="Stock disponible (vide pour illimité)"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Laissez vide pour un stock illimité (recommandé pour les produits numériques).
+            </p>
+          </div>
 
           <div className="sm:col-span-2">
             <label className="text-xs text-muted-foreground">

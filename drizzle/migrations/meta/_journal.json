@@ -148,6 +148,20 @@
       "when": 1798763651726,
       "tag": "0020_secure_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798850000000,
+      "tag": "0021_smart_cart_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798850001000,
+      "tag": "0022_secure_chat_and_public_contacts",
+      "breakpoints": true
     }
   ]
 }
