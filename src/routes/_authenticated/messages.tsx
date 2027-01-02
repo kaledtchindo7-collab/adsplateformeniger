@@ -84,11 +84,15 @@ function MessagesPage() {
     setRows(list);
     const ids = [...new Set(list.map((r) => r.other_user_id))];
     if (ids.length) {
-      const { data: profs } = await supabase
-        .from("profiles")
-        .select("id,full_name,avatar_url,member_number")
-        .in("id", ids);
-      setProfiles(Object.fromEntries(((profs ?? []) as ProfileRow[]).map((p) => [p.id, p])));
+      // Profils publics minimaux via RPC sécurisée : uniquement id, nom, avatar
+      // et numéro de membre — jamais email, téléphone, solde ni rôle. En cas
+      // d'erreur, on garde le repli « Membre ADS » sans casser la boîte.
+      const { data: profs, error: profErr } = await supabase.rpc("get_public_member_profiles", {
+        _ids: ids,
+      });
+      if (profErr) console.error("Profils publics indisponibles:", profErr.message);
+      const profileRows = (profs ?? []) as unknown as ProfileRow[];
+      setProfiles(Object.fromEntries(profileRows.map((p) => [p.id, p])));
     }
   }, [user]);
 

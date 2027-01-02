@@ -80,28 +80,25 @@ function ConversationPage() {
     const other = row.user_a_id === user.id ? row.user_b_id : row.user_a_id;
     setOtherId(other);
 
-    const [{ data: msgs }, { data: prof }] = await Promise.all([
+    const [{ data: msgs }, { data: prof, error: profErr }] = await Promise.all([
       supabase
         .from("chat_messages")
         .select("id,sender_id,body,read_at,created_at")
         .eq("conversation_id", id)
         .order("created_at", { ascending: true })
         .limit(300),
-      supabase
-        .from("profiles")
-        .select("full_name,avatar_url,member_number")
-        .eq("id", other)
-        .maybeSingle(),
+      // Profil public minimal via RPC sécurisée : nom, avatar et numéro de
+      // membre uniquement — jamais email, téléphone, solde ni rôle.
+      supabase.rpc("get_public_member_profiles", { _ids: [other] }),
     ]);
     if (msgs) setMessages(msgs as Message[]);
-    if (prof)
-      setOtherProfile(
-        prof as {
-          full_name: string | null;
-          avatar_url: string | null;
-          member_number: number | null;
-        },
-      );
+    if (profErr) console.error("Profil public indisponible:", profErr.message);
+    const profileRow = ((prof ?? []) as unknown as {
+      full_name: string | null;
+      avatar_url: string | null;
+      member_number: number | null;
+    }[])[0];
+    if (profileRow) setOtherProfile(profileRow);
 
     // Contextes optionnels : produit et boutique liés à la conversation.
     if (row.product_id) {
